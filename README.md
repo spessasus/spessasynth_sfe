@@ -8,7 +8,7 @@ SFe (SF-Enhanced) 4.0 is a sound bank format that extends SoundFont 2.04. This r
 [specification](https://spessasus.github.io/spessasynth_sfe/spec.html) and its
 [compliance tests](https://spessasus.github.io/spessasynth_sfe/tests.html).
 
-The specification is a release candidate of 4.0: it is published for review and may still change before the final
+The specification is the second release candidate of 4.0: it is published for review and may still change before the final
 4.0. Feedback is welcome in the [issue tracker](https://github.com/spessasus/spessasynth_sfe/issues).
 
 Some of my original ideas for the format are more than [2 years old](https://github.com/SFe-Team-was-taken/SFE/issues/6).
@@ -33,7 +33,7 @@ implement it, extend it or copy it, without asking and without attribution.
 ## Specification
 
 [Read it online](https://spessasus.github.io/spessasynth_sfe/spec.html) or download it as a
-[PDF](https://spessasus.github.io/spessasynth_sfe/spessasynth-sfe-specification-4-0-rc.pdf). The source is
+[PDF](https://spessasus.github.io/spessasynth_sfe/pdf-spec.html). The source is
 [`spec/sfe-format.md`](spec/sfe-format.md), a single Markdown file, and the build generates the page and the PDF from
 it.
 

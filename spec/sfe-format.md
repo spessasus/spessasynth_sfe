@@ -14,9 +14,14 @@
 
 > **Status**
 >
-> This is a release candidate of SFe 4.0. It is published for review by implementers, and it may still change before
-> the final 4.0. Feedback is welcome in the
+> This is the second release candidate of SFe 4.0. It is published for review by implementers, and it may still change
+> before the final 4.0. Feedback is welcome in the
 > [issue tracker](https://github.com/spessasus/spessasynth_sfe/issues).
+>
+> Changes since the first release candidate:
+>
+> - `initialFilterFc` plus its modulators is no longer limited to 1500 to 13500 before the LFO and envelope
+>   excursions. Only the final cutoff is limited (sections 7.1 and 8.1.2, and the reasons in section 10.10).
 
 ## 1. About This Document
 
@@ -466,7 +471,8 @@ and should not stop at once.
 Generator sums saturate. The instrument value plus the preset value must be limited to -32768 to 32767. The
 outputs of all modulators of the generator are then added to that value without a limit in between, and only the
 final sum is limited to -32768 to 32767, so the order of the modulators never matters. The limits of a generator are
-applied once, to that final sum. For the delay, attack, hold and fade times below, the lower limit is -32768, so the
+claapplied once, to that final sum. `initialFilterFc` is the exception: its range of 1500 to 13500 is not applied, and
+only the final cutoff is limited (section 8.1.2). For the delay, attack, hold and fade times below, the lower limit is -32768, so the
 zero time rule sees the final sum.
 
 In SFe files, all delay, attack, hold and fade times follow the convention SoundFont 2 gives for its delay, attack and
@@ -570,10 +576,10 @@ with `q` the part of `r` that comes from `initialFilterQ` (see `filterQOffset`).
 gain. The scaling applies to every type and scales the whole response. For example, the ends of the peak and notch
 filters sit at `-q / 20` dB.
 
-For every type, `initialFilterFc` plus its modulators is clamped to 1500 to 13500 absolute cents, as in SoundFont 2.
-The excursions of the LFOs and the Modulation Envelopes are added after that clamp. The final cutoff has no lower
-limit. It should be limited to 0.45 times the sample rate of the synthesizer, since a digital filter cannot follow
-the response above that.
+For every type, `initialFilterFc`, its modulators and the excursions of the LFOs and the Modulation Envelopes are
+summed with no clamp in between, so a downward modulator still counts when the others push the sum above 13500
+(section 10.10). Only the final cutoff is limited. It has no lower limit, and it should be limited to 0.45 times the
+sample rate of the synthesizer, since a digital filter cannot follow the response above that.
 
 SoundFont 2 states that the filter does not affect the signal when the cutoff exceeds 20 kHz and the Q is zero. So a
 synthesizer may skip the lowpass filter when the cutoff after the ceiling of `maxFilterFc` (section 8.1.2, step 3),
@@ -1092,7 +1098,7 @@ This section extends SoundFont 2 section 9.1.3.
 The filter stays a second order resonant filter. `filterType` selects its response, and the lowpass is the
 SoundFont 2 filter. The cutoff and the resonance are computed in this order:
 
-1. `initialFilterFc` plus its modulators, clamped to 1500 to 13500 absolute cents.
+1. `initialFilterFc` plus its modulators, not clamped.
 2. The excursions of both LFOs (`modLfoToFilterFc`, `vibLfoToFilterFc`) and both Modulation Envelopes
    (`modEnvToFilterFc`, `modEnv2ToFilterFc`) are added.
 3. The sum is limited to the ceiling `maxFilterFc`, unless the ceiling is 13500. It has no lower limit, and it should
@@ -1187,7 +1193,8 @@ The three summing nodes of SoundFont 2 receive these paths, including the ones m
 
 - **Pitch:** the Vibrato LFO, the Modulation LFO, the Modulation Envelope and the second Modulation Envelope.
 - **Filter cutoff:** the Modulation LFO, the Vibrato LFO, the Modulation Envelope and the second Modulation
-  Envelope. They are added after the clamp of `initialFilterFc` and before the ceiling (section 8.1.2).
+  Envelope. They are added to `initialFilterFc` and its modulators before the ceiling, with no clamp in between
+  (section 8.1.2).
 - **Volume:** the Volume Envelope, the Modulation LFO and the Vibrato LFO, in centibels. The linear amplitude factor
   of the LFOs is applied on top (section 8.1.3).
 
@@ -1389,8 +1396,8 @@ Conversion to and from formats other than SoundFont 2 or SoundFont 3 is not defi
 
 ## 10. Design Rationale
 
-This section is informative. It explains why the default modulators of section 7.3 and the conversion steps of
-section 9 are the way they are.
+This section is informative. It explains why the default modulators of section 7.3, the conversion steps of
+section 9 and some rules of the synthesis model are the way they are.
 
 ### 10.1 Default Modulators in Every File
 
@@ -1487,6 +1494,15 @@ recommends a range of at most 6 semitones.
 The Channel Pressure to `vibLfoToPitch` default modulator of SoundFont 2 is left out. The GM, GS and XG sound modules
 do not answer the channel pressure with vibrato unless a file sets that up, so music made for them plays with a
 vibrato it never had. A bank that wants the vibrato adds the modulator to its `DMOD`.
+
+### 10.10 Filter Cutoff Range
+
+SoundFont 2 asks for out-of-range values to be replaced by the nearest realizable value (SoundFont 2 section 10.5),
+but it does not say at which point. A clamp of `initialFilterFc` and its modulators before the envelopes and the
+LFOs drops part of a downward modulator whenever the rest of the sum is above 13500. For example, a velocity curve
+that opens the filter past 13500 would cancel a CC 74 modulator that should close it, and the Modulation Envelope
+would then start from 13500 instead of from the real sum. Clamping only the final cutoff keeps every path of the
+sum. A cutoff above 20 kHz is not realizable either way, so it is limited once, at the end.
 
 ## 11. MIDI Behavior
 

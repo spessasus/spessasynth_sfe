@@ -286,31 +286,36 @@ function noiseZone(b: BankBuilder, generators: Generators) {
 
 export const GEN_16 = defineTest({
     id: "GEN-16",
-    title: "The lower clamp of the cutoff comes before the excursions",
+    title: "No lower clamp of the cutoff before the excursions",
     section: "8.1.2",
+    coreFinding:
+        "Core 4.4.12 still clamps `initialFilterFc` plus its modulators to 1500 before the excursions and plays 622 Hz.",
     description:
-        "The `noise` unfiltered. Then `initialFilterFc` 500 with a `modEnvToFilterFc` of 6000 and the Modulation Envelope held at its peak (its defaults). Then a plain lowpass at 7500 (622 Hz) for comparison.",
-    pass: "The second and third notes sound the same, a lowpass at 622 Hz: 500 is clamped to 1500 before the envelope adds 6000. Without the clamp the cutoff would be 349 Hz.",
+        "The `noise` unfiltered. Then `initialFilterFc` 500 with a `modEnvToFilterFc` of 6000 and the Modulation Envelope held at its peak (its defaults). Then a plain lowpass at 6500 (349 Hz) for comparison.",
+    pass: "The second and third notes sound the same, a lowpass at 349 Hz: 500 and 6000 are summed with no clamp in between. Clamping 500 to 1500 before the envelope adds 6000 would give 7500 (622 Hz).",
     length: 3,
     bank: (b) => [
         b.preset({ name: "GEN-16 unfiltered", zones: noiseZone(b, {}) }),
         b.preset({
-            name: "GEN-16 clamp",
-            zones: noiseZone(b, {
-                [G.initialFilterFc]: 500,
-                [G.modEnvToFilterFc]: 6000
-            })
+            name: "GEN-16 below 1500",
+            zones: [
+                {
+                    sample: b.sample("noise"),
+                    generators: { [G.modEnvToFilterFc]: 6000 },
+                    rawGenerators: { [G.initialFilterFc]: 500 }
+                }
+            ]
         }),
         b.preset({
-            name: "GEN-16 at 7500",
-            zones: noiseZone(b, { [G.initialFilterFc]: 7500 })
+            name: "GEN-16 at 6500",
+            zones: noiseZone(b, { [G.initialFilterFc]: 6500 })
         })
     ],
     midi: (m, presets) => m.steps(presets),
     verify: (r) => {
         r.near(
-            "cutoff in cents from 622 Hz",
-            cents(measuredCutoff(r, 1), absoluteCentsToHz(7500)),
+            "cutoff in cents from 349 Hz",
+            cents(measuredCutoff(r, 1), absoluteCentsToHz(6500)),
             0,
             50
         );
@@ -325,16 +330,18 @@ export const GEN_16 = defineTest({
 
 export const GEN_17 = defineTest({
     id: "GEN-17",
-    title: "The upper clamp of the cutoff comes before the excursions",
+    title: "No upper clamp of the cutoff before the excursions",
     section: "8.1.2",
+    coreFinding:
+        "Core 4.4.12 still clamps `initialFilterFc` plus its modulators to 13500 before the excursions and plays 622 Hz.",
     description:
-        "The `noise` unfiltered. Then `initialFilterFc` 13500 with a constant modulator that adds 5000, and a held `modEnvToFilterFc` of -6000. Then a plain lowpass at 7500 (622 Hz).",
-    pass: "The second and third notes sound the same, a lowpass at 622 Hz: 18500 is clamped to 13500 before the envelope takes 6000 away. Without the clamp the cutoff would be 12500 (about 11.2 kHz).",
+        "The `noise` unfiltered. Then `initialFilterFc` 13500 with a constant modulator that adds 5000, and a held `modEnvToFilterFc` of -6000. Then a plain lowpass at 12500 (about 11.2 kHz).",
+    pass: "The second and third notes sound the same, a lowpass at about 11.2 kHz: 18500 is not clamped to 13500 before the envelope takes 6000 away. With that clamp the cutoff would be 7500 (622 Hz).",
     length: 3,
     bank: (b) => [
         b.preset({ name: "GEN-17 unfiltered", zones: noiseZone(b, {}) }),
         b.preset({
-            name: "GEN-17 clamp",
+            name: "GEN-17 above 13500",
             zones: [
                 {
                     sample: b.sample("noise"),
@@ -347,15 +354,15 @@ export const GEN_17 = defineTest({
             ]
         }),
         b.preset({
-            name: "GEN-17 at 7500",
-            zones: noiseZone(b, { [G.initialFilterFc]: 7500 })
+            name: "GEN-17 at 12500",
+            zones: noiseZone(b, { [G.initialFilterFc]: 12_500 })
         })
     ],
     midi: (m, presets) => m.steps(presets),
     verify: (r) => {
         r.near(
-            "cutoff in cents from 622 Hz",
-            cents(measuredCutoff(r, 1), absoluteCentsToHz(7500)),
+            "cutoff in cents from 11.2 kHz",
+            cents(measuredCutoff(r, 1), absoluteCentsToHz(12_500)),
             0,
             50
         );
