@@ -33,13 +33,18 @@ const MELODIC: P[] = [
     ["C 1 LSB 8", 1, 0, 8],
     ["G 2", 2, 0, 0],
     ["H 2 MSB 121", 2, 121, 0],
+    ["H2 2 MSB 121 LSB 3", 2, 121, 3],
     ["I 3 LSB 2", 3, 0, 2],
     ["I0 3 LSB 1", 3, 0, 1],
     ["J 3 MSB 16", 3, 16, 0],
     ["K 3 MSB 20", 3, 20, 0],
+    ["K2 3 MSB 64", 3, 64, 0],
     ["L 4", 4, 0, 0],
     ["M 4 MSB 6 LSB 9", 4, 6, 9],
     ["N 4 MSB 64", 4, 64, 0],
+    ["N2 4 MSB 18", 4, 18, 0],
+    ["N3 4 MSB 126", 4, 126, 0],
+    ["N4 4 MSB 48", 4, 48, 0],
     ["O 6 MSB 126", 6, 126, 0],
     ["Q1 7", 7, 0, 0],
     ["Q2 7, same values", 7, 0, 0]
@@ -251,6 +256,7 @@ export function selectionTest(spec: {
     pass: string;
     bank: BankName;
     steps: Step[];
+    coreFinding?: string;
 }) {
     const expected = expect(spec.bank, spec.steps);
     const lines = spec.steps.map((step, i) => {
@@ -264,6 +270,7 @@ export function selectionTest(spec: {
         description: spec.description,
         pass: `${spec.pass} Expected, step by step: ${lines.join(". ")}.`,
         length: spec.steps.length * STEP_SECONDS,
+        coreFinding: spec.coreFinding,
         channels: [0, 9],
         bank: (b) => addBank(b, spec.bank),
         midi: (m) => {
@@ -400,13 +407,13 @@ export const SEL_04 = selectionTest({
     title: "Each mode message sets its mode",
     section: "11.1",
     description:
-        "After each of the eight mode messages: on channel 1 bank MSB 16, LSB 3, program 1, and on channel 10 program 9. The two requests together tell GM, GS, GM2 and XG apart.",
+        "After each of the eight mode messages: on channel 1 bank MSB 16, LSB 20, program 3, and on channel 10 program 9. The two requests together tell GM, GS, GM2 and XG apart.",
     pass: "GM1 System On and GS Exit give the GM answers, GM System Off, GS Reset and GS System Mode Set the GS answers, GM2 System On the GM2 answers, and both XG messages the XG answers. Most of these answers come from the fallbacks of rule 3 (should).",
     bank: "full",
     steps: RESETS.flatMap((reset) => [
         {
             label: `${reset}, channel 1`,
-            actions: [{ reset }, ...request(16, 3, 1)]
+            actions: [{ reset }, ...request(16, 20, 3)]
         },
         {
             label: `${reset}, channel 10`,
@@ -634,20 +641,20 @@ export const SEL_09 = selectionTest({
     title: "Rule 3.3 in GM and GS",
     section: "11.2.3",
     description:
-        "In GS, program 3 (presets at MSB 0 LSB 1, MSB 0 LSB 2, MSB 16 and MSB 20) requested with MSB 9 LSB 2, MSB 16 LSB 20 (the MSB matches, the higher value 20 matches another preset), MSB 3 LSB 20 and MSB 4 LSB 4. Then program 1 with MSB 3 LSB 1 (the preset at MSB 5 LSB 3 has the higher value as its LSB), and program 4 with MSB 10 LSB 64 (GS does not skip rule 3.3.3 for LSB 64). Then in GM, program 3 with MSB 16.",
-    pass: "Each request is answered by its own step of rule 3.3 (should): bank MSB 0 with the same LSB, the same MSB, the MSB or LSB equal to the higher of the two, and the first candidate. GM ignores the bank and plays the first candidate on bank MSB 0, by rule 3.3.2.",
+        "In GS, program 3 (presets at MSB 0 LSB 1, MSB 0 LSB 2, MSB 16, MSB 20 and MSB 64) requested with MSB 9 LSB 2, MSB 16 LSB 20 (the MSB matches, the higher value 20 matches another preset), MSB 3 LSB 20 and MSB 4 LSB 4. Then program 1 with MSB 3 LSB 1 (the preset at MSB 5 LSB 3 has the higher value as its LSB), and program 4 with MSB 10 LSB 64 (GS does not skip rule 3.3.6 for LSB 64). Then in GM, program 3 with MSB 16.",
+    pass: "Each request is answered by its own step of rule 3.3 (should): bank MSB 0 with the same LSB, the same MSB, the MSB or LSB equal to the higher of the two, and the first candidate (rules 3.3.1, 3.3.2, 3.3.6 and 3.3.7, since rules 3.3.3 to 3.3.5 are for XG and GM2). GM ignores the bank and plays the first candidate on bank MSB 0, by rule 3.3.2.",
     bank: "full",
     steps: [
         { label: "3.3.1, MSB 9 LSB 2", actions: request(9, 2, 3) },
         { label: "3.3.2, MSB 16 LSB 20", actions: request(16, 20, 3) },
-        { label: "3.3.3, MSB 3 LSB 20", actions: request(3, 20, 3) },
-        { label: "3.3.4, MSB 4 LSB 4", actions: request(4, 4, 3) },
+        { label: "3.3.6, MSB 3 LSB 20", actions: request(3, 20, 3) },
+        { label: "3.3.7, MSB 4 LSB 4", actions: request(4, 4, 3) },
         {
-            label: "3.3.3, the higher value 3 equals an LSB, program 1 MSB 3 LSB 1",
+            label: "3.3.6, the higher value 3 equals an LSB, program 1 MSB 3 LSB 1",
             actions: request(3, 1, 1)
         },
         {
-            label: "3.3.3 with LSB 64, program 4 MSB 10",
+            label: "3.3.6 with LSB 64, program 4 MSB 10",
             actions: request(10, 64, 4)
         },
         {
@@ -662,28 +669,98 @@ export const SEL_10 = selectionTest({
     title: "Rule 3.3 in XG and GM2",
     section: "11.2.3",
     description:
-        "In XG, program 4 (presets at bank 0, at MSB 6 LSB 9 and at MSB 64) requested with MSB 2 LSB 9, MSB 6 LSB 1, MSB 3 LSB 2, MSB 6 LSB 0 and MSB 0 LSB 9 (the same LSB, never the same MSB), MSB 3 LSB 6 (the higher value is the LSB) and MSB 10 LSB 64. Then in GM2 with MSB 2 LSB 9 and with MSB 10 LSB 64.",
-    pass: "The same LSB, then the MSB or LSB equal to the higher of the two, then the first candidate (should). With LSB 64 the third step is skipped, so the first candidate plays, not the preset at MSB 64.",
+        "In XG, program 1 (presets at bank 0, at LSB 8, at MSB 8, at MSB 16 and at MSB 5 LSB 3) with MSB 5 LSB 8. Program 4 (presets at bank 0, at MSB 6 LSB 9 and at MSB 18, 48, 64 and 126, none on bank MSB 0 with another LSB) with MSB 0 LSB 18 and MSB 2 LSB 18. Program 1 with MSB 0 LSB 16. Program 4 with MSB 0 LSB 6, MSB 0 LSB 48, MSB 0 LSB 64, MSB 0 LSB 126, MSB 64 LSB 5, MSB 126 LSB 5, MSB 48 LSB 5 and MSB 2 LSB 9. Then program 3 (presets at MSB 0 LSB 1, MSB 0 LSB 2, MSB 16, MSB 20 and MSB 64, none on bank 0) with MSB 2 LSB 0, MSB 3 LSB 20, MSB 20 LSB 5, MSB 3 LSB 4 and MSB 10 LSB 64. Then in GM2 program 4 with MSB 0 LSB 18, program 1 with MSB 121 LSB 8, program 2 (presets at bank 0, at MSB 121 and at MSB 121 LSB 3) with MSB 0 LSB 3, program 4 with MSB 121 LSB 9 (it has no preset at MSB 121) and MSB 64 LSB 5, and program 3 with MSB 10 LSB 64.",
+    pass: "Rule 3.3 in order (should). XG and GM2 skip rule 3.3.1. With a requested MSB of 0, the preset whose bank MSB is the requested LSB and whose LSB is 0, unless the LSB is 48, 64 or 126 or the program has a preset on bank MSB 0 with another LSB. With a requested MSB of 64 or 126, the preset on that MSB with LSB 0. Then the preset with LSB 0 at the default bank MSB of the mode (0 in XG, 121 in GM2), or else at MSB 0. Without either of them the same LSB, then the MSB or LSB equal to the higher of the two (skipped for LSB 64), then the first candidate.",
     bank: "full",
+    coreFinding:
+        "Core 4.4.12 takes a preset with the same bank LSB, or with the higher of the two values, before the preset with LSB 0 on the default bank MSB or on bank MSB 0.",
     steps: [
         {
-            label: "3.3.2, MSB 2 LSB 9",
-            actions: [{ reset: "XG System On" }, ...request(2, 9, 4)]
+            label: "3.3.1 is not used, program 1 MSB 5 LSB 8",
+            actions: [{ reset: "XG System On" }, ...request(5, 8, 1)]
         },
-        { label: "3.3.3, MSB 6 LSB 1", actions: request(6, 1, 4) },
-        { label: "3.3.4, MSB 3 LSB 2", actions: request(3, 2, 4) },
-        { label: "3.3.2 by the LSB, MSB 6 LSB 0", actions: request(6, 0, 4) },
-        { label: "3.3.2 by the LSB, MSB 0 LSB 9", actions: request(0, 9, 4) },
+        { label: "3.3.2, program 4 MSB 0 LSB 18", actions: request(0, 18, 4) },
         {
-            label: "3.3.3, the higher value 6 equals an MSB, MSB 3 LSB 6",
-            actions: request(3, 6, 4)
+            label: "3.3.2 only with MSB 0, program 4 MSB 2 LSB 18",
+            actions: request(2, 18, 4)
         },
-        { label: "LSB 64 skips 3.3.3", actions: request(10, 64, 4) },
         {
-            label: "GM2: 3.3.2, MSB 2 LSB 9",
-            actions: [{ reset: "GM2 System On" }, ...request(2, 9, 4)]
+            label: "3.3.2 not with variations on MSB 0, program 1 MSB 0 LSB 16",
+            actions: request(0, 16, 1)
         },
-        { label: "GM2: LSB 64 skips 3.3.3", actions: request(10, 64, 4) }
+        {
+            label: "3.3.2 only a preset with LSB 0, program 4 MSB 0 LSB 6",
+            actions: request(0, 6, 4)
+        },
+        {
+            label: "3.3.2 not for LSB 48, program 4 MSB 0",
+            actions: request(0, 48, 4)
+        },
+        {
+            label: "3.3.2 not for LSB 64, program 4 MSB 0",
+            actions: request(0, 64, 4)
+        },
+        {
+            label: "3.3.2 not for LSB 126, program 4 MSB 0",
+            actions: request(0, 126, 4)
+        },
+        {
+            label: "3.3.3, program 4 MSB 64 LSB 5",
+            actions: request(64, 5, 4)
+        },
+        {
+            label: "3.3.3, program 4 MSB 126 LSB 5",
+            actions: request(126, 5, 4)
+        },
+        {
+            label: "3.3.3 only for MSB 64 and 126, program 4 MSB 48 LSB 5",
+            actions: request(48, 5, 4)
+        },
+        {
+            label: "3.3.4 before the same LSB, program 4 MSB 2 LSB 9",
+            actions: request(2, 9, 4)
+        },
+        {
+            label: "3.3.5, program 3 MSB 2 LSB 0",
+            actions: request(2, 0, 3)
+        },
+        {
+            label: "3.3.6, the higher value is the LSB, program 3 MSB 3 LSB 20",
+            actions: request(3, 20, 3)
+        },
+        {
+            label: "3.3.6, the higher value is the MSB, program 3 MSB 20 LSB 5",
+            actions: request(20, 5, 3)
+        },
+        { label: "3.3.7, program 3 MSB 3 LSB 4", actions: request(3, 4, 3) },
+        {
+            label: "LSB 64 skips 3.3.6, program 3 MSB 10",
+            actions: request(10, 64, 3)
+        },
+        {
+            label: "GM2: 3.3.2, program 4 MSB 0 LSB 18",
+            actions: [{ reset: "GM2 System On" }, ...request(0, 18, 4)]
+        },
+        {
+            label: "GM2: 3.3.1 is not used, program 1 MSB 121 LSB 8",
+            actions: request(121, 8, 1)
+        },
+        {
+            label: "GM2: 3.3.4 takes MSB 121 before MSB 0, program 2 MSB 0 LSB 3",
+            actions: request(0, 3, 2)
+        },
+        {
+            label: "GM2: 3.3.4 takes MSB 0 without MSB 121, program 4 MSB 121 LSB 9",
+            actions: request(121, 9, 4)
+        },
+        {
+            label: "GM2: 3.3.3, program 4 MSB 64 LSB 5",
+            actions: request(64, 5, 4)
+        },
+        {
+            label: "GM2: LSB 64 skips 3.3.6, program 3 MSB 10",
+            actions: request(10, 64, 3)
+        }
     ]
 });
 
@@ -862,7 +939,7 @@ export const SEL_16 = selectionTest({
     section: "11.2.2",
     description:
         "In GM2 on channel 10, bank MSB 121 with program 2. Then in GS on channel 1, bank MSB 127 with program 17 (an XG drum preset exists) and with program 18 (none exists).",
-    pass: "GM2 channel 10 plays the melodic preset at MSB 121. In GS, MSB 127 program 17 plays the XG drum preset by its exact match, and MSB 127 program 18 plays the melodic program 18 (should, by rule 3.3): without an exact match GS does not select XG drum presets.",
+    pass: "GM2 channel 10 plays the melodic preset at MSB 121 and LSB 0. In GS, MSB 127 program 17 plays the XG drum preset by its exact match, and MSB 127 program 18 plays the melodic program 18 (should, by rule 3.3): without an exact match GS does not select XG drum presets.",
     bank: "full",
     steps: [
         {
@@ -914,6 +991,8 @@ export const SEL_18 = selectionTest({
         "In XG on channel 1: MSB 5 LSB 3 program 1, then XG PART MODE at 1, program 2 and XG PART MODE at 0. Then MSB 120 program 9, XG PART MODE at 1 (a note), and program 17, then CC 0 at 127 (stored only) and XG PART MODE at 1 again, then CC 0 at 5 (stored only) and XG PART MODE at 1 once more. The first part again in GM2 through GS USE FOR RHYTHM PART, with program 17 after the drum value, then USE FOR RHYTHM PART at 0 on GM2 channel 10. On XG channel 10: MSB 126 program 9 (a drum preset through rule 3.2), then XG PART MODE at 1, then at 0. In XG, LSB 8 program 1, then XG PART MODE at 0, then XG PART MODE at 1 and program 17 (the LSB 8 stays, so there is no exact match). Then the first part once more with the other message: GS USE FOR RHYTHM PART in XG and XG PART MODE in GM2, which act the same. In GM, both part mode messages at 1 after program 1.",
     pass: "In XG and GM2 a message acts even with the value it already has. A drum value moves the bank MSB to the drum bank of the mode, unless it already is 120 or 127, and then selects nothing. On a channel that was not a drum channel it selects program 0, on a drum channel it selects the program again. A melodic value moves the MSB back to the default of the mode, keeps the LSB and selects the program again. XG channel 10 ignores a melodic value, GM2 channel 10 takes it. GM ignores both messages. The answers that come from fallbacks are a should.",
     bank: "full",
+    coreFinding:
+        "Core 4.4.12 plays program 2 in XG with bank LSB 3 from bank MSB 121 LSB 3, which has the same LSB, instead of bank 0.",
     steps: [
         {
             label: "XG, MSB 5 LSB 3 program 1",

@@ -71,6 +71,10 @@ export interface Request {
     drum: boolean;
 }
 
+function defaultMSB(mode: Mode) {
+    return mode === "gm2" ? 121 : 0;
+}
+
 function drumMSB(mode: Mode) {
     return mode === "gm2" ? 120 : 127;
 }
@@ -151,9 +155,31 @@ export function select(
         (p) => kind(p, xgTest) === "melodic" && p.program === program
     );
     if (candidates.length === 0) return first(presets, presets);
-    const rules: ((p: SelectionPreset) => boolean)[] = xgLike
-        ? [(p) => p.lsb === lsb]
-        : [(p) => p.msb === 0 && p.lsb === lsb, (p) => p.msb === msb];
+    const rules = new Array<(p: SelectionPreset) => boolean>();
+    if (xgLike) {
+        // An XG variation as a SoundFont 2 file stores it. A program with variations on MSB 0 stores them by the
+        // LSB, and MSB 48, 64 and 126 are voice banks of their own
+        if (
+            msb === 0 &&
+            lsb !== 48 &&
+            lsb !== 64 &&
+            lsb !== 126 &&
+            !candidates.some((p) => p.msb === 0 && p.lsb !== 0)
+        )
+            rules.push((p) => p.msb === lsb && p.lsb === 0);
+        // A sound effect request stays in its bank
+        if (msb === 64 || msb === 126)
+            rules.push((p) => p.msb === msb && p.lsb === 0);
+        rules.push(
+            (p) => p.msb === defaultMSB(mode) && p.lsb === 0,
+            (p) => p.msb === 0 && p.lsb === 0,
+            (p) => p.lsb === lsb
+        );
+    } else
+        rules.push(
+            (p) => p.msb === 0 && p.lsb === lsb,
+            (p) => p.msb === msb
+        );
     const high = Math.max(msb, lsb);
     if (!(xgLike && lsb === 64))
         rules.push((p) => p.msb === high || p.lsb === high);
@@ -198,8 +224,12 @@ export class ModelChannel {
      */
     public reset(mode: Mode) {
         this.mode = mode;
-        const defaultMSB = mode === "gm2" ? 121 : 0;
-        this.request = { program: 0, lsb: 0, msb: defaultMSB, drum: false };
+        this.request = {
+            program: 0,
+            lsb: 0,
+            msb: defaultMSB(mode),
+            drum: false
+        };
         if (this.channel10) {
             if (mode === "gm" || mode === "gs") this.request.drum = true;
             else this.request.msb = drumMSB(mode);
@@ -250,7 +280,7 @@ export class ModelChannel {
         const wasDrumChannel = this.drumChannel;
         const msbWasDrum = this.request.msb === 120 || this.request.msb === 127;
         this.request.drum = false;
-        if (value === 0) this.request.msb = this.mode === "gm2" ? 121 : 0;
+        if (value === 0) this.request.msb = defaultMSB(this.mode);
         else if (!msbWasDrum) this.request.msb = drumMSB(this.mode);
         if (!(value !== 0 && msbWasDrum)) this.selectNow();
         if (value !== 0 && !wasDrumChannel) {

@@ -1664,10 +1664,17 @@ on the channel itself (XG channel 10) and on its drum part protection.
     3. **Every other request.** The candidates are the melodic presets with the same program. Without a candidate
        the first preset is selected. Otherwise:
         1. GM and GS: the candidate with bank MSB 0 and the same bank LSB.
-        2. GM and GS: the candidate with the same bank MSB. XG and GM2: the candidate with the same bank LSB.
-        3. The candidate whose bank MSB or bank LSB equals the higher of the requested MSB and LSB. This rule is
+        2. GM and GS: the candidate with the same bank MSB. XG and GM2, only when the requested bank MSB is 0, the
+           requested bank LSB is not 48, 64 or 126, and no candidate has bank MSB 0 with a bank LSB other than 0:
+           the candidate whose bank MSB is the requested bank LSB and whose bank LSB is 0.
+        3. XG and GM2, only when the requested bank MSB is 64 or 126: the candidate with the requested bank MSB and
+           bank LSB 0.
+        4. XG and GM2: the candidate with the default bank MSB of the mode (section 11.2.2) and bank LSB 0. Without
+           it, the candidate with bank MSB 0 and bank LSB 0, which in XG is the same one.
+        5. XG and GM2: the candidate with the same bank LSB.
+        6. The candidate whose bank MSB or bank LSB equals the higher of the requested MSB and LSB. This rule is
            skipped in XG and GM2 when the requested bank LSB is 64.
-        4. The first candidate.
+        7. The first candidate.
 
 Where a rule matches several presets, the first of them is selected.
 
@@ -1686,8 +1693,23 @@ bank LSB of the channel stay as they were requested, apart from the changes of r
 >   the GM2 drum bank, at any program.
 > - In GS the bank LSB selects the map of a device, so a missing variation should fall back to the capital tone of its
 >   own map, the preset at bank MSB 0 with the same program (rule 3.3.1).
-> - Bank MSB 64 holds the XG SFX voices. Without the exception, rule 3.3.3 would send an XG request for the
->   variation at bank LSB 64 to an SFX voice at bank MSB 64, so the rule is skipped for a bank LSB of 64.
+> - A SoundFont 2 file has one bank number, which is read as the bank MSB (section 6.1). So it stores the XG
+>   variation at bank LSB 3 as a preset at bank MSB 3 and bank LSB 0, where rule 3.3.2 finds it. A program with a
+>   preset at bank MSB 0 and a bank LSB other than 0 stores its variations by the bank LSB, so its other bank MSB
+>   values are banks of their own, and rule 3.3.2 does not apply to it.
+> - Rule 3.3.2 cannot tell a SoundFont 2 GS variation from an XG one, so such a bank may answer an XG request with a
+>   GS variation.
+> - Bank MSB 48, 64 and 126 are voice banks of their own on XG devices: extra voices, SFX voices and SFX kits. A
+>   request with the bank MSB 64 or 126 asks for a sound effect, so it stays in its bank whatever its bank LSB, as
+>   long as the program has a preset with the bank LSB 0 there (rule 3.3.3).
+> - XG devices play a variation they do not have with the voice of the program at bank MSB 0 and bank LSB 0 (rule
+>   3.3.4). A preset with the same bank LSB on another bank MSB may be an unrelated voice, bank MSB 0 included. So a
+>   request with the bank MSB 48 gets the voice of rule 3.3.4 when there is one, not a variation of bank MSB 0.
+> - GM2 has its base voices on its default bank MSB 121, so rule 3.3.4 looks there first. Many banks hold their base
+>   voices on bank MSB 0 only, where the same rule finds them next.
+> - A request for a variation at bank LSB 48, 64 or 126 does not ask for the bank MSB of that number, so rule 3.3.2
+>   leaves these values out. Rule 3.3.6 only leaves out the bank LSB 64. When no earlier rule finds a preset, it can
+>   still answer a request for the bank LSB 48 or 126 with a preset of that bank MSB.
 
 ### 11.3 Controllers
 
