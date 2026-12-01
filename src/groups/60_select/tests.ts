@@ -672,8 +672,6 @@ export const SEL_10 = selectionTest({
         "In XG, program 1 (presets at bank 0, at LSB 8, at MSB 8, at MSB 16 and at MSB 5 LSB 3) with MSB 5 LSB 8. Program 4 (presets at bank 0, at MSB 6 LSB 9 and at MSB 18, 48, 64 and 126, none on bank MSB 0 with another LSB) with MSB 0 LSB 18 and MSB 2 LSB 18. Program 1 with MSB 0 LSB 16. Program 4 with MSB 0 LSB 6, MSB 0 LSB 48, MSB 0 LSB 64, MSB 0 LSB 126, MSB 64 LSB 5, MSB 126 LSB 5, MSB 48 LSB 5 and MSB 2 LSB 9. Then program 3 (presets at MSB 0 LSB 1, MSB 0 LSB 2, MSB 16, MSB 20 and MSB 64, none on bank 0) with MSB 2 LSB 0, MSB 3 LSB 20, MSB 20 LSB 5, MSB 3 LSB 4 and MSB 10 LSB 64. Then in GM2 program 4 with MSB 0 LSB 18, program 1 with MSB 121 LSB 8, program 2 (presets at bank 0, at MSB 121 and at MSB 121 LSB 3) with MSB 0 LSB 3, program 4 with MSB 121 LSB 9 (it has no preset at MSB 121) and MSB 64 LSB 5, and program 3 with MSB 10 LSB 64.",
     pass: "Rule 3.3 in order (should). XG and GM2 skip rule 3.3.1. With a requested MSB of 0, the preset whose bank MSB is the requested LSB and whose LSB is 0, unless the LSB is 48, 64 or 126 or the program has a preset on bank MSB 0 with another LSB. With a requested MSB of 64 or 126, the preset on that MSB with LSB 0. Then the preset with LSB 0 at the default bank MSB of the mode (0 in XG, 121 in GM2), or else at MSB 0. Without either of them the same LSB, then the MSB or LSB equal to the higher of the two (skipped for LSB 64), then the first candidate.",
     bank: "full",
-    coreFinding:
-        "Core 4.4.12 takes a preset with the same bank LSB, or with the higher of the two values, before the preset with LSB 0 on the default bank MSB or on bank MSB 0.",
     steps: [
         {
             label: "3.3.1 is not used, program 1 MSB 5 LSB 8",
@@ -991,8 +989,6 @@ export const SEL_18 = selectionTest({
         "In XG on channel 1: MSB 5 LSB 3 program 1, then XG PART MODE at 1, program 2 and XG PART MODE at 0. Then MSB 120 program 9, XG PART MODE at 1 (a note), and program 17, then CC 0 at 127 (stored only) and XG PART MODE at 1 again, then CC 0 at 5 (stored only) and XG PART MODE at 1 once more. The first part again in GM2 through GS USE FOR RHYTHM PART, with program 17 after the drum value, then USE FOR RHYTHM PART at 0 on GM2 channel 10. On XG channel 10: MSB 126 program 9 (a drum preset through rule 3.2), then XG PART MODE at 1, then at 0. In XG, LSB 8 program 1, then XG PART MODE at 0, then XG PART MODE at 1 and program 17 (the LSB 8 stays, so there is no exact match). Then the first part once more with the other message: GS USE FOR RHYTHM PART in XG and XG PART MODE in GM2, which act the same. In GM, both part mode messages at 1 after program 1.",
     pass: "In XG and GM2 a message acts even with the value it already has. A drum value moves the bank MSB to the drum bank of the mode, unless it already is 120 or 127, and then selects nothing. On a channel that was not a drum channel it selects program 0, on a drum channel it selects the program again. A melodic value moves the MSB back to the default of the mode, keeps the LSB and selects the program again. XG channel 10 ignores a melodic value, GM2 channel 10 takes it. GM ignores both messages. The answers that come from fallbacks are a should.",
     bank: "full",
-    coreFinding:
-        "Core 4.4.12 plays program 2 in XG with bank LSB 3 from bank MSB 121 LSB 3, which has the same LSB, instead of bank 0.",
     steps: [
         {
             label: "XG, MSB 5 LSB 3 program 1",
