@@ -249,6 +249,11 @@ th {
     font-size: 13pt;
     font-weight: 600;
 }
+.title-page .status span {
+    display: block;
+    font-size: 11pt;
+    font-weight: 400;
+}
 .title-page .date {
     margin: 4mm 0 0;
     font-size: 11pt;

@@ -14,11 +14,10 @@
 
 > **Status**
 >
-> This is the second release candidate of SFe 4.0. It is published for review by implementers, and it may still change
-> before the final 4.0. Feedback is welcome in the
-> [issue tracker](https://github.com/spessasus/spessasynth_sfe/issues).
+> This is draft 2 of SFe 4.0. It is not final and is subject to change. It is published for review by implementers, and
+> feedback is welcome in the [issue tracker](https://github.com/spessasus/spessasynth_sfe/issues).
 >
-> Changes since the first release candidate:
+> Changes since draft 1:
 >
 > - `initialFilterFc` plus its modulators is no longer limited to 1500 to 13500 before the LFO and envelope
 >   excursions. Only the final cutoff is limited (sections 7.1 and 8.1.2, and the reasons in section 10.10).
@@ -471,7 +470,7 @@ and should not stop at once.
 Generator sums saturate. The instrument value plus the preset value must be limited to -32768 to 32767. The
 outputs of all modulators of the generator are then added to that value without a limit in between, and only the
 final sum is limited to -32768 to 32767, so the order of the modulators never matters. The limits of a generator are
-claapplied once, to that final sum. `initialFilterFc` is the exception: its range of 1500 to 13500 is not applied, and
+applied once, to that final sum. `initialFilterFc` is the exception: its range of 1500 to 13500 is not applied, and
 only the final cutoff is limited (section 8.1.2). For the delay, attack, hold and fade times below, the lower limit is -32768, so the
 zero time rule sees the final sum.
 

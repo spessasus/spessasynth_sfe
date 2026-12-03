@@ -2,16 +2,17 @@ export const ZIP_NAME = "sfe4-spec-test.zip";
 export const TESTS_NAME = "TESTS.md";
 
 /**
- * The name and the stage of the specification, as the PDF shows them.
+ * The name, the stage and the status of the specification, as the site and the PDF show them.
  */
 export const SPEC_FORMAT = "SpessaSynth SFe 4.0";
-export const SPEC_STAGE = "Release Candidate 2";
+export const SPEC_STAGE = "Draft 2";
+export const SPEC_STATUS = "Not final and subject to change";
 export const SPEC_TITLE = `${SPEC_FORMAT} ${SPEC_STAGE}`;
 
 /**
  * The PDF is named after the version and the stage above, so change it with them.
  */
-export const SPEC_PDF_NAME = "spessasynth-sfe-specification-4-0-rc2.pdf";
+export const SPEC_PDF_NAME = "spessasynth-sfe-specification-4-0-draft-2.pdf";
 
 /**
  * A page that only redirects to the PDF. Links from outside the site point here, so they keep working when the

@@ -5,6 +5,8 @@ import {
     PAGES,
     REPOSITORY_URL,
     SPEC_PDF_NAME,
+    SPEC_STAGE,
+    SPEC_STATUS,
     ZIP_NAME
 } from "../names";
 import { Layout } from "./layout";
@@ -74,6 +76,9 @@ export function HomePage(props: { assets: Assets }) {
                         that reads, writes or plays SFe files. Its source is{" "}
                         <code>spec/sfe-format.md</code> in the{" "}
                         <a href={REPOSITORY_URL}>repository</a>.
+                    </p>
+                    <p>
+                        <strong>{SPEC_STAGE}.</strong> {SPEC_STATUS}.
                     </p>
                     <a class="download" href={SPEC_PDF_NAME} download>
                         <span>

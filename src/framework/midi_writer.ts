@@ -106,29 +106,6 @@ export class Timeline {
     }
 
     /**
-     * Moves a controller in a straight line, one message per value step.
-     */
-    public sweep(
-        from: number,
-        to: number,
-        ch: number,
-        controller: number,
-        start: number,
-        end: number
-    ) {
-        const steps = Math.abs(end - start);
-        for (let i = 0; i <= steps; i++) {
-            const value = start + Math.sign(end - start) * i;
-            this.cc(
-                from + ((to - from) * i) / Math.max(1, steps),
-                ch,
-                controller,
-                value
-            );
-        }
-    }
-
-    /**
      * Bank select (CC 0 and CC 32) and a Program Change.
      */
     public program(time: number, ch: number, preset: PresetRef) {

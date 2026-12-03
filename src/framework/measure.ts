@@ -64,26 +64,6 @@ export function envelopeDb(x: Float32Array, windowSeconds: number) {
 }
 
 /**
- * The slope in dB per second of a falling level, measured between the times it passes two levels
- * below its start. For example (20, 40) times the fall from -20 dB to -40 dB under the first window.
- */
-export function slopeDbPerSecond(
-    x: Float32Array,
-    fromDb: number,
-    toDb: number,
-    windowSeconds = 0.005
-) {
-    const env = envelopeDb(x, windowSeconds);
-    const top = env[0];
-    const a = env.findIndex((v) => v <= top - fromDb);
-    const b = env.findIndex((v) => v <= top - toDb);
-    if (a === -1 || b === -1 || b < a) return Number.NaN;
-    // Both levels passed in the same window: faster than the window can tell
-    if (b === a) return -Infinity;
-    return -(toDb - fromDb) / ((b - a) * windowSeconds);
-}
-
-/**
  * Energy in dB of the band between two frequencies, from a Hann-windowed FFT of the whole slice
  * (cut to a power of two).
  */

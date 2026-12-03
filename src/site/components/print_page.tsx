@@ -1,5 +1,11 @@
 import { raw } from "hono/html";
-import { SITE_URL, SPEC_FORMAT, SPEC_STAGE, SPEC_TITLE } from "../names";
+import {
+    SITE_URL,
+    SPEC_FORMAT,
+    SPEC_STAGE,
+    SPEC_STATUS,
+    SPEC_TITLE
+} from "../names";
 import type { SpecDocument } from "../spec";
 
 /**
@@ -60,7 +66,10 @@ export function PrintPage(props: {
                         Sound bank format specification, an extension of
                         SoundFont 2.04
                     </p>
-                    <p class="status">{SPEC_STAGE}</p>
+                    <p class="status">
+                        {SPEC_STAGE}
+                        <span>{SPEC_STATUS}</span>
+                    </p>
                     <p class="date">{date}</p>
                     <div class="legal">
                         <p>

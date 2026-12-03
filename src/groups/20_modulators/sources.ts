@@ -639,7 +639,7 @@ export const MOD_30 = defineTest({
     midi: (m, presets) => {
         for (const [p, preset] of presets.entries())
             for (const [i, step] of SWITCH_STEPS.entries()) {
-                const t = (p * SWITCH_STEPS.length + i) * 1;
+                const t = p * SWITCH_STEPS.length + i;
                 m.program(t, 0, preset);
                 m.cc(t, 0, 16, step.value);
                 m.note(t + 0.05, 0.6);

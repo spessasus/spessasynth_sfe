@@ -233,7 +233,7 @@ export const GEN_68 = defineTest({
 });
 
 /**
- * The largest step between two neighbouring points, against the peak of the stretch.
+ * The largest step between two neighboring points, against the peak of the stretch.
  */
 function largestStep(x: Float32Array) {
     let step = 0;

@@ -56,8 +56,7 @@ export async function encodeFLAC(left: Float32Array, right: Float32Array) {
             );
         const metadata = encoder.metadata;
         if (!metadata) throw new Error("The FLAC encoder gave no metadata");
-        const data = await exportFlacData(encoder.rawData, metadata, false);
-        return data;
+        return await exportFlacData(encoder.rawData, metadata, false);
     } finally {
         encoder.destroy();
     }

@@ -38,14 +38,6 @@ function centsOf(modulator: Modulator) {
 const STATEMENT_CENTS = 5;
 
 /**
- * A pitch modulator and the cents it adds when it acts.
- */
-export interface PitchMod {
-    modulator: Modulator;
-    cents: number;
-}
-
-/**
  * A constant modulator to `fineTune` through the No Controller source.
  */
 export function plain(amount: number) {
