@@ -85,7 +85,7 @@ export function curved(b: BankBuilder, y: number, amount: number) {
 }
 
 /**
- * One statement of a probe bank: a preset and the pitch its note must play.
+ * One statement of a test bank: a preset and the pitch its note must play.
  */
 export interface Statement {
     label: string;

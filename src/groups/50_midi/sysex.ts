@@ -8,12 +8,12 @@ import {
 } from "../../framework/types";
 import {
     ccCents,
-    probeNote,
-    probePitch,
-    probes,
-    type ProbeSet,
+    testNote,
+    testNotePitch,
+    testPresets,
+    type TestPresets,
     sourceCents
-} from "./probes";
+} from "./test_presets";
 
 /**
  * Presets that only a bank select reaches, made once per bank: program 110 on bank MSB 6 (200 cents up) and on bank 0 (100 cents up),
@@ -55,7 +55,7 @@ interface Pair {
     name: string;
     message: (m: Timeline, t: number) => void;
     channel: (m: Timeline, t: number) => void;
-    preset?: (set: ProbeSet) => PresetRef;
+    preset?: (set: TestPresets) => PresetRef;
     cents: number;
 }
 
@@ -65,7 +65,7 @@ interface Pair {
 function playPairs(
     m: Timeline,
     pairs: Pair[],
-    set: ProbeSet,
+    set: TestPresets,
     channelOf: (i: number) => number = () => 0
 ) {
     for (const [i, pair] of pairs.entries()) {
@@ -88,12 +88,12 @@ function checkPairs(r: TestRender, pairs: Pair[]) {
     for (const [i, pair] of pairs.entries()) {
         r.cents(
             `${pair.name}: the part parameter in cents`,
-            probePitch(r, i + 0.2),
+            testNotePitch(r, i + 0.2),
             pair.cents
         );
         r.cents(
             `${pair.name}: the channel message in cents`,
-            probePitch(r, i + 0.7),
+            testNotePitch(r, i + 0.7),
             pair.cents
         );
     }
@@ -203,10 +203,10 @@ export const MID_17 = defineTest({
     title: "The GS part parameters",
     section: "11.6.2",
     description:
-        "Each GS part parameter of spec section 11.6.2 for channel 1, then the channel message it stands for, each after a GS Reset of its own and followed by a note on a probe. TONE NUMBER and TONE MAP NUMBER select presets that only their bank values reach. USE FOR RHYTHM PART belongs to the preset selection group.",
+        "Each GS part parameter of spec section 11.6.2 for channel 1, then the channel message it stands for, each after a GS Reset of its own and followed by a note on a test preset. TONE NUMBER and TONE MAP NUMBER select presets that only their bank values reach. USE FOR RHYTHM PART belongs to the preset selection group.",
     pass: "The two notes of each pair have the same pitch: each parameter does exactly what its channel message does.",
     length: GS_PAIRS.length,
-    bank: (b) => ({ set: probes(b), selection: bankSelectPresets(b) }),
+    bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
     midi: (m, p) => playPairs(m, GS_PAIRS, p.set),
     verify: (r) => checkPairs(r, GS_PAIRS)
 });
@@ -218,11 +218,14 @@ export const MID_18 = defineTest({
     title: "GS part numbering",
     section: "11.6.2",
     description:
-        "For each of the 16 parts: a GS Reset, GS PART LEVEL at 50 for the part, and a note on the channel that part names, with the CC 7 probe (on channel 10 the drum preset, which shows CC 7 as well). Part 0 is channel 10, parts 1 to 9 are channels 1 to 9, and parts A to F are channels 11 to 16.",
+        "For each of the 16 parts: a GS Reset, GS PART LEVEL at 50 for the part, and a note on the channel that part names, with the CC 7 test preset (on channel 10 the drum preset, which shows CC 7 as well). Part 0 is channel 10, parts 1 to 9 are channels 1 to 9, and parts A to F are channels 11 to 16.",
     pass: "Every note plays 2529 cents down (CC 7 at 50): the parameter reached the channel its part number names.",
     length: CHANNELS.length * 0.5,
     channels: CHANNELS,
-    bank: (b) => ({ cc7: probes(b).cc.get(7)!, drum: probes(b).drum }),
+    bank: (b) => ({
+        cc7: testPresets(b).cc.get(7)!,
+        drum: testPresets(b).drum
+    }),
     midi: (m, p) =>
         CHANNELS.map((channel) => {
             const t = channel * 0.5;
@@ -236,7 +239,7 @@ export const MID_18 = defineTest({
         for (const [i, channel] of CHANNELS.entries())
             r.cents(
                 `part ${gsPart(channel).toString(16).toUpperCase()}, channel ${channel + 1}, in cents`,
-                probePitch(r, notes[i]),
+                testNotePitch(r, notes[i]),
                 ccCents(7, 50)
             );
     }
@@ -326,11 +329,11 @@ export const MID_19 = defineTest({
     title: "The XG part parameters",
     section: "11.6.3",
     description:
-        "Each XG part parameter of spec section 11.6.3, on parts 0 to 15 in turn (part 9 is skipped, channel 10 being a drum channel), then the channel message it stands for on the same channel, each after a GS Reset of its own and followed by a note on a probe. PART MODE belongs to the preset selection group.",
+        "Each XG part parameter of spec section 11.6.3, on parts 0 to 15 in turn (part 9 is skipped, channel 10 being a drum channel), then the channel message it stands for on the same channel, each after a GS Reset of its own and followed by a note on a test preset. PART MODE belongs to the preset selection group.",
     pass: "The two notes of each pair have the same pitch: each parameter does exactly what its channel message does, and part `pp` is channel `pp + 1`.",
     length: XG_PAIRS.length,
     channels: CHANNELS,
-    bank: (b) => ({ set: probes(b), selection: bankSelectPresets(b) }),
+    bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
     midi: (m, p) =>
         playPairs(
             m,
@@ -353,28 +356,28 @@ export const MID_20 = defineTest({
     title: "The value rules of the part parameters",
     section: "11.6.2, 11.6.3",
     description:
-        "GS MOD LFO1 PITCH DEPTH at 1, 10 and 127 and XG MW LFO PMOD DEPTH at 40 and 100, each read by the Modulation Depth Range probe. GS BEND PITCH CONTROL at 60, 64, 88 and 100, read by the Pitch Wheel Sensitivity probe.",
+        "GS MOD LFO1 PITCH DEPTH at 1, 10 and 127 and XG MW LFO PMOD DEPTH at 40 and 100, each read by the Modulation Depth Range test note. GS BEND PITCH CONTROL at 60, 64, 88 and 100, read by the Pitch Wheel Sensitivity test note.",
     pass: "The GS depths set RPN 5 to 6, 64 and 813 (`round(6.4 * value)`), and both XG depths to 256 (the value stops at 40). The bends are 0, 0, 24 and 24 semitones: `value - 64`, from 0 to 24.",
     length: 9,
-    bank: (b) => probes(b),
+    bank: (b) => testPresets(b),
     midi: (m, set) => {
         let t = 0;
         for (const value of LFO_DEPTHS) {
             m.gsReset(t);
             m.gs(t + 0.1, [0x40, 0x21, 0x04], [value]);
-            probeNote(m, t + 0.2, set.source.get("depthRange")!);
+            testNote(m, t + 0.2, set.source.get("depthRange")!);
             t += 1;
         }
         for (const value of [40, 100]) {
             m.gsReset(t);
             m.xg(t + 0.1, [0x08, 0x00, 0x20], [value]);
-            probeNote(m, t + 0.2, set.source.get("depthRange")!);
+            testNote(m, t + 0.2, set.source.get("depthRange")!);
             t += 1;
         }
         for (const value of BENDS) {
             m.gsReset(t);
             m.gs(t + 0.1, [0x40, 0x21, 0x10], [value]);
-            probeNote(m, t + 0.2, set.source.get("sensitivity")!);
+            testNote(m, t + 0.2, set.source.get("sensitivity")!);
             t += 1;
         }
     },
@@ -384,7 +387,7 @@ export const MID_20 = defineTest({
             const v = Math.round(6.4 * value);
             r.cents(
                 `GS MOD LFO1 PITCH DEPTH ${value} in cents`,
-                probePitch(r, t),
+                testNotePitch(r, t),
                 sourceCents("depthRange", Math.min(16_383, 8 * v))
             );
             t += 1;
@@ -392,7 +395,7 @@ export const MID_20 = defineTest({
         for (const value of [40, 100]) {
             r.cents(
                 `XG MW LFO PMOD DEPTH ${value} in cents`,
-                probePitch(r, t),
+                testNotePitch(r, t),
                 sourceCents("depthRange", 8 * 256)
             );
             t += 1;
@@ -401,7 +404,7 @@ export const MID_20 = defineTest({
             const semitones = Math.min(24, Math.max(0, value - 64));
             r.cents(
                 `GS BEND PITCH CONTROL ${value} in cents`,
-                probePitch(r, t),
+                testNotePitch(r, t),
                 sourceCents("sensitivity", semitones * 128)
             );
             t += 1;
@@ -414,10 +417,10 @@ export const MID_21 = defineTest({
     title: "What GM mode ignores",
     section: "11",
     description:
-        "After GM1 System On: CC 0 at 6 with a Program Change to 110 (only bank 6 has the preset 200 cents up, bank 0 has it 100 cents up), and CC 32 at 3 with a Program Change to 111 (bank LSB 3 has it 250 cents up, bank 0 has it 50 cents up). The NRPN for CC 74 with 100, then the CC 74 probe. GS PART LEVEL and XG VOLUME at 50, then the CC 7 probe. Then RPN 0 at 4 semitones and the sensitivity probe, and a GS Reset, after which CC 0 at 6 with Program Change 110 again.",
+        "After GM1 System On: CC 0 at 6 with a Program Change to 110 (only bank 6 has the preset 200 cents up, bank 0 has it 100 cents up), and CC 32 at 3 with a Program Change to 111 (bank LSB 3 has it 250 cents up, bank 0 has it 50 cents up). The NRPN for CC 74 with 100, then the CC 74 test note. GS PART LEVEL and XG VOLUME at 50, then the CC 7 test note. Then RPN 0 at 4 semitones and the sensitivity test note, and a GS Reset, after which CC 0 at 6 with Program Change 110 again.",
     pass: "In GM both bank selects, the NRPN and both part parameters are ignored: 100 and 50 cents up, 440 Hz and 440 Hz. The RPN works (100 cents up), and the GS Reset works: afterwards the bank select is used again (200 cents up).",
     length: 9,
-    bank: (b) => ({ set: probes(b), selection: bankSelectPresets(b) }),
+    bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
     midi: (m, p) => {
         m.sysex(0.5, [0xf0, 0x7e, 0x7f, 0x09, 0x01, 0xf7]);
         m.cc(1, 0, 0, 6);
@@ -427,34 +430,38 @@ export const MID_21 = defineTest({
         m.programChange(1.5, 0, 111);
         m.note(1.55, 0.15);
         m.nrpn(2, 0, [0x01, 0x20], 100);
-        probeNote(m, 2.05, p.set.cc.get(74)!);
+        testNote(m, 2.05, p.set.cc.get(74)!);
         m.gs(3, [0x40, 0x11, 0x19], [50]);
         m.xg(3, [0x08, 0x00, 0x0b], [50]);
-        probeNote(m, 3.05, p.set.cc.get(7)!);
+        testNote(m, 3.05, p.set.cc.get(7)!);
         m.rpn(5, 0, [0, 0], 4, 0);
-        probeNote(m, 5.05, p.set.source.get("sensitivity")!);
+        testNote(m, 5.05, p.set.source.get("sensitivity")!);
         m.gsReset(7);
         m.cc(7.5, 0, 0, 6);
         m.programChange(7.5, 0, 110);
         m.note(7.55, 0.15);
     },
     verify: (r) => {
-        r.cents("GM: bank select ignored, in cents", probePitch(r, 1.05), 100);
-        r.cents("GM: bank LSB ignored, in cents", probePitch(r, 1.55), 50);
-        r.cents("GM: NRPN ignored, in cents", probePitch(r, 2.05), 0);
+        r.cents(
+            "GM: bank select ignored, in cents",
+            testNotePitch(r, 1.05),
+            100
+        );
+        r.cents("GM: bank LSB ignored, in cents", testNotePitch(r, 1.55), 50);
+        r.cents("GM: NRPN ignored, in cents", testNotePitch(r, 2.05), 0);
         r.cents(
             "GM: GS and XG part parameters ignored, in cents",
-            probePitch(r, 3.05),
+            testNotePitch(r, 3.05),
             0
         );
         r.cents(
             "GM: RPN works, in cents",
-            probePitch(r, 5.05),
+            testNotePitch(r, 5.05),
             sourceCents("sensitivity", 512)
         );
         r.cents(
             "after the GS Reset the bank select works, in cents",
-            probePitch(r, 7.55),
+            testNotePitch(r, 7.55),
             200
         );
     }

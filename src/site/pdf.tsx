@@ -75,7 +75,7 @@ export async function writeSpecPDF(spec: SpecDocument, file: string) {
                 problems.push(message.text());
         });
         // Paged.js needs a real address to resolve URLs against, so the page is served from one.
-        // Every other request is refused, and a stray link to the network fails the build instead of reaching out.
+        // Every other request is refused, so a link to the network fails the build instead of loading.
         await page.setRequestInterception(true);
         page.on("request", (request) => {
             const url = request.url();

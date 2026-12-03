@@ -5,13 +5,13 @@ import type { Timeline } from "../../framework/midi_writer";
 import { defineTest, type TestRender } from "../../framework/types";
 import {
     ccCents,
-    ccProbe,
-    probeNote,
-    probePitch,
-    probes,
-    PROBE_SPACING,
+    ccTestPreset,
+    testNote,
+    testNotePitch,
+    testPresets,
+    TEST_NOTE_SPACING,
     sourceCents
-} from "./probes";
+} from "./test_presets";
 
 /**
  * The level in dB of a stretch against the level of a held note at the start of the test.
@@ -179,7 +179,7 @@ function moved(controller: number) {
 }
 
 /**
- * Plays the probes of MID-16 from the time.
+ * Plays the test notes of MID-16 from the time.
  */
 function playChecks(
     m: Timeline,
@@ -195,8 +195,8 @@ function playChecks(
         p.polyPressure,
         p.sensitivity
     ]) {
-        probeNote(m, t, preset);
-        t += PROBE_SPACING;
+        testNote(m, t, preset);
+        t += TEST_NOTE_SPACING;
     }
 }
 
@@ -205,11 +205,11 @@ export const MID_16 = defineTest({
     title: "Reset All Controllers",
     section: "11.5",
     description:
-        "A preset of its own is selected (300 cents up), RPN 0 is set to 4 semitones, and every controller, the pitch wheel and both pressures are moved. RPN 0 stays selected. Then CC 121, a data entry MSB of 12, and a note without a Program Change. Then probes for CC 1, 11, 33, 43 and 64 to 67, for CC 7, 10, 70 to 79 and 91 to 95, for the pitch wheel, both pressures and the Pitch Wheel Sensitivity.",
-    pass: "The note after CC 121 plays the selected preset, 300 cents up: the bank and the program are kept. The probes of CC 1, 11, 33, 43, 64 to 67, the pitch wheel and both pressures play 440 Hz: they are reset. The probes of CC 7, 10, 70 to 79 and 91 to 95 keep their moved values, and the sensitivity probe plays 100 cents up: the data entry after CC 121 went nowhere, since the selected parameter became null, and RPN 0 kept its 4 semitones.",
+        "A preset of its own is selected (300 cents up), RPN 0 is set to 4 semitones, and every controller, the pitch wheel and both pressures are moved. RPN 0 stays selected. Then CC 121, a data entry MSB of 12, and a note without a Program Change. Then test notes for CC 1, 11, 33, 43 and 64 to 67, for CC 7, 10, 70 to 79 and 91 to 95, for the pitch wheel, both pressures and the Pitch Wheel Sensitivity.",
+    pass: "The note after CC 121 plays the selected preset, 300 cents up: the bank and the program are kept. The test notes of CC 1, 11, 33, 43, 64 to 67, the pitch wheel and both pressures play 440 Hz: they are reset. The test notes of CC 7, 10, 70 to 79 and 91 to 95 keep their moved values, and the sensitivity test note plays 100 cents up: the data entry after CC 121 went nowhere, since the selected parameter became null, and RPN 0 kept its 4 semitones.",
     length: 8,
     bank: (b) => {
-        const set = probes(b);
+        const set = testPresets(b);
         return {
             own: b.preset({
                 name: "MID-16 own preset",
@@ -222,8 +222,8 @@ export const MID_16 = defineTest({
                     }
                 ]
             }),
-            reset: RESET.map((c) => set.cc.get(c) ?? ccProbe(b, c)),
-            kept: KEPT.map((c) => set.cc.get(c) ?? ccProbe(b, c)),
+            reset: RESET.map((c) => set.cc.get(c) ?? ccTestPreset(b, c)),
+            kept: KEPT.map((c) => set.cc.get(c) ?? ccTestPreset(b, c)),
             wheel: set.source.get("pitchWheel")!,
             channelPressure: set.source.get("channelPressure")!,
             polyPressure: set.source.get("polyPressure")!,
@@ -245,33 +245,33 @@ export const MID_16 = defineTest({
     verify: (r) => {
         r.cents(
             "the selected preset after CC 121, in cents",
-            probePitch(r, 0.2),
+            testNotePitch(r, 0.2),
             300
         );
         let t = 0.5;
         for (const c of RESET) {
-            r.cents(`CC ${c} is reset, in cents`, probePitch(r, t), 0);
-            t += PROBE_SPACING;
+            r.cents(`CC ${c} is reset, in cents`, testNotePitch(r, t), 0);
+            t += TEST_NOTE_SPACING;
         }
         for (const c of KEPT) {
             r.cents(
                 `CC ${c} is kept, in cents`,
-                probePitch(r, t),
+                testNotePitch(r, t),
                 ccCents(c, moved(c))
             );
-            t += PROBE_SPACING;
+            t += TEST_NOTE_SPACING;
         }
         for (const label of [
             "pitch wheel",
             "channel pressure",
             "poly pressure"
         ]) {
-            r.cents(`the ${label} is reset, in cents`, probePitch(r, t), 0);
-            t += PROBE_SPACING;
+            r.cents(`the ${label} is reset, in cents`, testNotePitch(r, t), 0);
+            t += TEST_NOTE_SPACING;
         }
         r.cents(
             "RPN 0 is kept at 4 semitones, in cents",
-            probePitch(r, t),
+            testNotePitch(r, t),
             sourceCents("sensitivity", 512)
         );
     }

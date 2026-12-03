@@ -524,7 +524,7 @@ export const MOD_13 = defineTest({
     section: "7.2.1",
     description:
         "The staircase of MOD-02 on the Note-On Velocity (velocities 8 to 120 in steps of 16), on the Pitch Wheel as a unipolar source (the 14-bit values in the middle of each step), and on the Pitch Wheel as a bipolar source with a negative direction, with 24 dB of attenuation (the same values). The reference tone comes first.",
-    pass: "Each source walks the eight plateaus: 3 dB apart below the reference tone for the first two, and for the bipolar one from 42 dB below the reference tone up to the reference level as the wheel rises, in steps of 6 dB.",
+    pass: "Each source steps through the eight plateaus: 3 dB apart below the reference tone for the first two, and for the bipolar one from 42 dB below the reference tone up to the reference level as the wheel rises, in steps of 6 dB.",
     length: 25,
     bank: (b) => {
         const stairs = b.curve(STAIRCASE, "MOD-13 staircase");
@@ -661,8 +661,8 @@ export const MOD_15 = defineTest({
         const shared = b.curve(flat(2048), "MOD-15 shared");
         b.curve(flat(16_384), "MOD-15 unused");
         const empty = b.curve(flat(4096), "");
-        const twinA = b.curve(flat(8192), "MOD-15 twin");
-        const twinB = b.curve(flat(12_288), "MOD-15 twin");
+        const sameNameA = b.curve(flat(8192), "MOD-15 same name");
+        const sameNameB = b.curve(flat(12_288), "MOD-15 same name");
         const long = b.curve(flat(16_384), FORTY);
         const preset = (name: string, curve: typeof shared) =>
             b.preset({
@@ -682,8 +682,8 @@ export const MOD_15 = defineTest({
             preset("MOD-15 shared 2", shared),
             preset("MOD-15 shared 3", shared),
             preset("MOD-15 empty name", empty),
-            preset("MOD-15 twin A", twinA),
-            preset("MOD-15 twin B", twinB),
+            preset("MOD-15 same name A", sameNameA),
+            preset("MOD-15 same name B", sameNameB),
             preset("MOD-15 long name", long)
         ];
     },

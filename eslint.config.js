@@ -61,7 +61,7 @@ export default tseslint.config(
 
             // Need to pass undefined as value sometimes (for example getGenerator)
             "unicorn/no-useless-undefined": "off",
-            // Crucial DSP code
+            // DSP code
             "unicorn/no-for-loop": "off",
 
             // Not in the RMIDI world

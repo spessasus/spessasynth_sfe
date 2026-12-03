@@ -7,7 +7,7 @@ import { MID_24 } from "./startup";
 import * as sysex from "./sysex";
 
 const INTRO =
-    "The bank has no default modulators. It holds probe presets: each maps one source (a controller, the pitch wheel, a pressure, the Pitch Wheel Sensitivity or the Modulation Depth Range) to the pitch through its own modulator with the amount 6400, tuned so that the default of spec section 11.3 plays 440 Hz. A step of a 7-bit value is 50 cents below 64 and about 50.8 cents above it (spec section 7.2). The keyed drum preset has a zone per key with `scaleTuning` 0, 50 cents apart, so the key that plays shows in the pitch.";
+    "The bank has no default modulators. It holds test presets: each maps one source (a controller, the pitch wheel, a pressure, the Pitch Wheel Sensitivity or the Modulation Depth Range) to the pitch through its own modulator with the amount 6400, tuned so that the default of spec section 11.3 plays 440 Hz. A test note plays one of these presets. A step of a 7-bit value is 50 cents below 64 and about 50.8 cents above it (spec section 7.2). The keyed drum preset has a zone per key with `scaleTuning` 0, 50 cents apart, so the key that plays shows in the pitch.";
 
 export const MIDI_GROUP: Group = {
     number: 50,

@@ -185,7 +185,7 @@ const CON_21 = defineTest({
 });
 
 /**
- * The instrument indices of CON-22. The decoy has the same lower 16 bits as the instrument past 65535.
+ * The instrument indices of CON-22. LOW has the same lower 16 bits as HIGH.
  */
 const LOW = 5;
 const SIGNED = 32_768;
@@ -194,7 +194,7 @@ const HIGH = 65_536 + LOW;
 /**
  * The pitch of each instrument that a CON-22 preset may reach, in cents. Every other instrument plays 440 Hz.
  */
-const PITCH = { decoy: -500, signed: 300, high: 700 } as const;
+const PITCH = { low: -500, signed: 300, high: 700 } as const;
 
 /**
  * The `fineTune` placeholder that the patch turns into `instrumentMSB` 1.
@@ -205,8 +205,8 @@ const CON_22 = defineTest({
     id: "CON-22",
     title: "Instrument indices above 32767 and 65535",
     section: "7.1.1, 5.5",
-    description: `The reference tone, then two presets of a bank with ${HIGH + 1} instruments of the \`sine\`. The first refers to instrument ${SIGNED}, which plays ${PITCH.signed} cents up. The second refers to instrument ${LOW} with \`instrumentMSB\` 1, so to instrument ${HIGH}, which plays ${PITCH.high} cents up. Instrument ${LOW} itself plays ${PITCH.decoy} cents, and the others 440 Hz. The bank has more than 65535 instrument zones, so a reader also needs the 32-bit bag and generator indices of the \`xdta-list\` chunk (5.5).`,
-    pass: `The two presets play ${PITCH.signed} and ${PITCH.high} cents above 440 Hz. \`instrument\` is read as an unsigned WORD, so ${SIGNED} is not negative, and the index is \`(instrumentMSB << 16) | instrument\`. A reader that reads ${SIGNED} as signed plays something else or nothing, and one that ignores \`instrumentMSB\` plays ${PITCH.decoy} cents.`,
+    description: `The reference tone, then two presets of a bank with ${HIGH + 1} instruments of the \`sine\`. The first refers to instrument ${SIGNED}, which plays ${PITCH.signed} cents up. The second refers to instrument ${LOW} with \`instrumentMSB\` 1, so to instrument ${HIGH}, which plays ${PITCH.high} cents up. Instrument ${LOW} itself plays ${PITCH.low} cents, and the others 440 Hz. The bank has more than 65535 instrument zones, so a reader also needs the 32-bit bag and generator indices of the \`xdta-list\` chunk (5.5).`,
+    pass: `The two presets play ${PITCH.signed} and ${PITCH.high} cents above 440 Hz. \`instrument\` is read as an unsigned WORD, so ${SIGNED} is not negative, and the index is \`(instrumentMSB << 16) | instrument\`. A reader that reads ${SIGNED} as signed plays something else or nothing, and one that ignores \`instrumentMSB\` plays ${PITCH.low} cents.`,
     length: 3,
     bank: (b) => {
         const reference = b.reference();
@@ -216,7 +216,7 @@ const CON_22 = defineTest({
         for (let index = b.bank.instruments.length; index <= HIGH; index++) {
             const cents =
                 index === LOW
-                    ? PITCH.decoy
+                    ? PITCH.low
                     : index === SIGNED
                       ? PITCH.signed
                       : index === HIGH

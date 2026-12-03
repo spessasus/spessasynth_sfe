@@ -104,7 +104,7 @@ export async function renderSpec() {
 
 /**
  * A section reference of a test ("7.1.1 #66, 8.1.6") with each number linked into the specification page. Throws
- * when a number names no heading, so a stale reference fails the build.
+ * when a number names no heading, so an outdated reference fails the build.
  */
 export function linkSections(
     reference: string,

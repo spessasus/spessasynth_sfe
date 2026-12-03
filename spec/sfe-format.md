@@ -334,7 +334,7 @@ The `pmod` and `imod` sub-chunks of `xdta` hold one `sfModExtension` record (sec
 `pdta` counterpart that has the flag, followed by a terminal record with zero in all fields. A modulator without the
 flag has no record. A writer must write the `xdta-list` chunk when a modulator of `pmod` or `imod` has the flag.
 
-A reader matches them in order. It walks the modulators of the `pdta` sub-chunk in order, without the terminal
+A reader matches them in order. It goes through the modulators of the `pdta` sub-chunk in order, without the terminal
 record, and every modulator with the flag takes the next record. Every such modulator counts, including one the reader
 ignores for another reason (an unknown destination, for example), so all readers match the records the same way. The
 number of records without the terminal must equal the number of modulators with the flag. If it does not, or if the

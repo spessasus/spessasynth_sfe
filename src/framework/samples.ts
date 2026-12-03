@@ -39,7 +39,7 @@ function tone(frequency: number, length: number, phase = 0) {
 
 /**
  * Points before the loop start and after the loop end. SoundFont 2 asks for at least 8, and 2400 are 50 ms, a
- * whole number of cycles of 440 Hz and 880 Hz, so the loop of a tone stays seamless.
+ * whole number of cycles of 440 Hz and 880 Hz, so the loop of a tone has no jump.
  */
 export const GUARD = 2400;
 
@@ -78,7 +78,7 @@ export function sampleData(name: SampleName) {
     switch (name) {
         case "sine":
         case "left": {
-            // 440 whole cycles in one second, so the loop is seamless
+            // 440 whole cycles in one second, so the loop has no jump
             return loopedTone(440);
         }
         case "right": {

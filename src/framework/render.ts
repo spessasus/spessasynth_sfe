@@ -29,7 +29,7 @@ function toArrayBuffer(bytes: Uint8Array) {
 /**
  * Plays the written MIDI file with the written bank through core, until the end of
  * the MIDI plus 2 s, or the given minimum when that is later.
- * Both files are read back from their bytes, so the writers and the readers are in the loop.
+ * Both files are read back from their bytes, so the writers and the readers are tested too.
  */
 export async function renderFiles(
     bank: Uint8Array,

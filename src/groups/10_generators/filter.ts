@@ -73,7 +73,7 @@ export const GEN_10 = defineTest({
                         `${measured.toFixed(1)} dB`
                     );
                 // The expected values are those of the analog filter. Near the Nyquist frequency a digital one
-                // Drifts from them, by about 0.9 dB at 8 kHz for the bilinear transform, so the high band gets 2 dB.
+                // Differs from them, by about 0.9 dB at 8 kHz for the bilinear transform, so the high band gets 2 dB.
                 else
                     r.near(
                         `${type} at ${f} Hz in dB`,

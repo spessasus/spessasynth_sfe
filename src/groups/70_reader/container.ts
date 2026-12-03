@@ -68,7 +68,7 @@ const CON_01 = statementTest({
     title: "64-bit chunk sizes",
     section: "3.1",
     description:
-        "The probe bank written with 64-bit chunk sizes: the file starts with `RIFS` and every chunk has a 12-byte header. INFO holds an unknown sub-chunk of 7 bytes, so a pad byte follows it.",
+        "The test bank written with 64-bit chunk sizes: the file starts with `RIFS` and every chunk has a 12-byte header. INFO holds an unknown sub-chunk of 7 bytes, so a pad byte follows it.",
     pass: "The bank loads and plays the pitches below: the unknown sub-chunk and its pad byte are skipped.",
     statements: BASIC
 });
@@ -78,7 +78,7 @@ const CON_02 = statementTest({
     title: "Pad bytes",
     section: "3.1",
     description:
-        "The probe bank with 32-bit chunk sizes. INFO holds an unknown sub-chunk of 7 bytes, so a pad byte follows it.",
+        "The test bank with 32-bit chunk sizes. INFO holds an unknown sub-chunk of 7 bytes, so a pad byte follows it.",
     pass: "The bank loads and plays the pitches below: the unknown sub-chunk and its pad byte are skipped.",
     statements: BASIC
 });
@@ -204,7 +204,7 @@ const CON_05 = statementTest({
     rejected: true,
     title: "A later major version",
     section: "5.1",
-    description: "The probe bank with `ifil` 5.0.",
+    description: "The test bank with `ifil` 5.0.",
     pass: "The bank is rejected (should). There is no reference render.",
     statements: BASIC
 });
@@ -214,7 +214,7 @@ const CON_06 = statementTest({
     rejected: true,
     title: "No DMOD",
     section: "7.3",
-    description: "The probe bank without a `DMOD` sub-chunk.",
+    description: "The test bank without a `DMOD` sub-chunk.",
     pass: "The bank is rejected: an SFe file without `DMOD` is not valid. There is no reference render.",
     statements: BASIC
 });
@@ -252,7 +252,7 @@ export const CONTAINER_GROUPS: Group[] = [
         slug: "rifs",
         title: "64-bit chunk sizes",
         sections: "3.1",
-        intro: "The probe bank written as a `RIFS` file.",
+        intro: "The test bank written as a `RIFS` file.",
         test: CON_01,
         rf64: true,
         patch: oddChunk
@@ -262,7 +262,7 @@ export const CONTAINER_GROUPS: Group[] = [
         slug: "pad",
         title: "Pad bytes",
         sections: "3.1",
-        intro: "The probe bank with an unknown INFO sub-chunk of odd length.",
+        intro: "The test bank with an unknown INFO sub-chunk of odd length.",
         test: CON_02,
         patch: oddChunk
     }),
@@ -302,7 +302,8 @@ export const CONTAINER_GROUPS: Group[] = [
                 a.type63,
                 (r) => (r.source = withSourceType(r.source | 0x1_00, 63))
             );
-            // The positive twins act in a reader that reads an unknown type as a plain linear source
+            // The same types with the positive direction act in a reader that reads an unknown type as a
+            // Plain linear source
             patchMod(
                 imod,
                 a.type5Positive,
@@ -329,7 +330,7 @@ export const CONTAINER_GROUPS: Group[] = [
         slug: "major5",
         title: "A later major version",
         sections: "5.1",
-        intro: "The probe bank with version 5.0.",
+        intro: "The test bank with version 5.0.",
         test: CON_05,
         expect: "reject-should",
         patch: (riff) => setVersion(riff, 5, 0)
@@ -339,7 +340,7 @@ export const CONTAINER_GROUPS: Group[] = [
         slug: "nodmod",
         title: "No DMOD",
         sections: "7.3",
-        intro: "The probe bank without `DMOD`.",
+        intro: "The test bank without `DMOD`.",
         test: CON_06,
         expect: "reject",
         patch: (riff) => riff.find("LIST:INFO/DMOD").remove()

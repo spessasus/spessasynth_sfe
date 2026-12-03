@@ -119,7 +119,7 @@ export function verifyTests(
 ) {
     for (const [i, slot] of layout.entries()) {
         const test = slot.test;
-        // The end of every slot must be silent, or the test leaks into the next one
+        // The end of every slot must be silent, or the test is heard in the next one
         const from = Math.round((slot.end - 0.3) * SAMPLE_RATE);
         const to = Math.round(slot.end * SAMPLE_RATE);
         if (to > left.length)

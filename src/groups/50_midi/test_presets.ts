@@ -13,17 +13,17 @@ import { fourteenBitX, sevenBitX } from "../../framework/spec_math";
 import type { PresetRef, TestRender } from "../../framework/types";
 
 /**
- * The cents a probe moves for one 7-bit step of its source below 64: 6400 over the source range. Above 64 a step is
- * 6400 / 126, about 50.8 cents (spec section 7.2).
+ * The cents a test preset moves for one 7-bit step of its source below 64: 6400 over the source range. Above 64 a step
+ * is 6400 / 126, about 50.8 cents (spec section 7.2).
  */
 const STEP_CENTS = 50;
-const PROBE_AMOUNT = STEP_CENTS * 128;
+const PITCH_AMOUNT = STEP_CENTS * 128;
 
 /**
- * The `fineTune` that brings a controller probe back to 440 Hz at a 7-bit value.
+ * The `fineTune` that brings a controller test preset back to 440 Hz at a 7-bit value.
  */
-function probeOffset(value: number) {
-    return -Math.round((PROBE_AMOUNT * sevenBitX(value)) / 16_384);
+function pitchOffset(value: number) {
+    return -Math.round((PITCH_AMOUNT * sevenBitX(value)) / 16_384);
 }
 
 /**
@@ -58,13 +58,13 @@ export function ccDefault(controller: number) {
  * A preset whose pitch shows a controller: about 50 cents per step away from its default, so the default plays
  * 440 Hz.
  */
-export function ccProbe(b: BankBuilder, controller: number) {
+export function ccTestPreset(b: BankBuilder, controller: number) {
     return b.tone(
-        `probe CC ${controller}`,
+        `test CC ${controller}`,
         {
-            [G.fineTune]: probeOffset(ccDefault(controller))
+            [G.fineTune]: pitchOffset(ccDefault(controller))
         },
-        [mod(cc(controller), none(), G.fineTune, PROBE_AMOUNT)]
+        [mod(cc(controller), none(), G.fineTune, PITCH_AMOUNT)]
     );
 }
 
@@ -86,35 +86,35 @@ export type SourceName = keyof typeof SOURCE_DEFAULTS;
  * A preset whose pitch shows a source other than a controller, 50 cents per 128 of its 14-bit value away from its
  * default.
  */
-export function sourceProbe(b: BankBuilder, name: SourceName) {
+export function sourceTestPreset(b: BankBuilder, name: SourceName) {
     const { index, value } = SOURCE_DEFAULTS[name];
     return b.tone(
-        `probe ${name}`,
+        `test ${name}`,
         {
-            [G.fineTune]: Math.round((-PROBE_AMOUNT * value) / 16_384)
+            [G.fineTune]: Math.round((-PITCH_AMOUNT * value) / 16_384)
         },
-        [mod(src(index), none(), G.fineTune, PROBE_AMOUNT)]
+        [mod(src(index), none(), G.fineTune, PITCH_AMOUNT)]
     );
 }
 
 /**
- * The cents a source probe shows for a 14-bit value.
+ * The cents a source test preset shows for a 14-bit value.
  */
 export function sourceCents(name: SourceName, value: number) {
     // The defaults are at most 8192, where the source value is the 14-bit value itself
     return (
-        (PROBE_AMOUNT * (fourteenBitX(value) - SOURCE_DEFAULTS[name].value)) /
+        (PITCH_AMOUNT * (fourteenBitX(value) - SOURCE_DEFAULTS[name].value)) /
         16_384
     );
 }
 
 /**
- * The cents a controller probe shows for a 7-bit value.
+ * The cents a controller test preset shows for a 7-bit value.
  */
 export function ccCents(controller: number, value: number) {
     return (
-        (PROBE_AMOUNT * sevenBitX(value)) / 16_384 +
-        probeOffset(ccDefault(controller))
+        (PITCH_AMOUNT * sevenBitX(value)) / 16_384 +
+        pitchOffset(ccDefault(controller))
     );
 }
 
@@ -131,8 +131,8 @@ export function keyedPreset(
         withCC7?: boolean;
     } = {}
 ) {
-    // With CC 7 the pitch also moves with CC 7 as a controller probe does, centered on its default of 100
-    const offset = options.withCC7 ? probeOffset(100) : 0;
+    // With CC 7 the pitch also moves with CC 7 as a controller test preset does, centered on its default of 100
+    const offset = options.withCC7 ? pitchOffset(100) : 0;
     const zones = new Array<ZoneSpec>();
     for (let key = 45; key <= 93; key++)
         zones.push({
@@ -143,7 +143,7 @@ export function keyedPreset(
                 [G.fineTune]: STEP_CENTS * (key - 69) + offset
             },
             modulators: options.withCC7
-                ? [mod(cc(7), none(), G.fineTune, PROBE_AMOUNT)]
+                ? [mod(cc(7), none(), G.fineTune, PITCH_AMOUNT)]
                 : undefined
         });
     return b.preset({
@@ -162,9 +162,9 @@ export function keyedCents(key: number) {
 }
 
 /**
- * A probe note: a Program Change to the preset and a note of 0.15 s. Returns its time.
+ * A test note: a Program Change to the preset and a note of 0.15 s. Returns its time.
  */
-export function probeNote(
+export function testNote(
     m: Timeline,
     time: number,
     preset: PresetRef,
@@ -176,16 +176,16 @@ export function probeNote(
 }
 
 /**
- * The pitch in cents from 440 Hz of a probe note at the time.
+ * The pitch in cents from 440 Hz of a test note at the time.
  */
-export function probePitch(r: TestRender, time: number) {
+export function testNotePitch(r: TestRender, time: number) {
     return centsFrom440(frequency(r.at(time + 0.04, time + 0.13)));
 }
 
 /**
- * The seconds between two probe notes.
+ * The seconds between two test notes.
  */
-export const PROBE_SPACING = 0.25;
+export const TEST_NOTE_SPACING = 0.25;
 
 /**
  * The controllers of the defaults table (MID-01).
@@ -198,24 +198,24 @@ export const NONZERO_CCS = Object.keys(CC_DEFAULTS).map(Number);
 export const ZERO_CCS = [1, 2, 16, 70, 93, 94];
 
 /**
- * The controllers whose LSB controller (32 above) is probed. The LSB controllers are sources of their own.
+ * The controllers whose LSB controller (32 above) is tested. The LSB controllers are sources of their own.
  */
 export const LSB_CCS = [1, 7, 10, 11, 16];
 
 /**
- * The number of probes of MID-01 and MID-02 together, one per default.
+ * The number of test notes of MID-01 and MID-02 together, one per default.
  */
-export const DEFAULT_PROBE_COUNT =
+export const DEFAULT_TEST_NOTE_COUNT =
     NONZERO_CCS.length +
     ZERO_CCS.length +
     LSB_CCS.length +
     Object.keys(SOURCE_DEFAULTS).length;
 
 /**
- * Every probe of a bank, made once, so the probes stay on bank 0 below program 127 where every mode can select
+ * Every test preset of a bank, made once, so they all stay on bank 0 below program 127 where every mode can select
  * them.
  */
-export interface ProbeSet {
+export interface TestPresets {
     cc: Map<number, PresetRef>;
     lsb: Map<number, PresetRef>;
     source: Map<SourceName, PresetRef>;
@@ -226,18 +226,18 @@ export interface ProbeSet {
 }
 
 /**
- * The probes of the bank, made on the first call.
+ * The test presets of the bank, made on the first call.
  */
-export function probes(b: BankBuilder) {
-    return b.shared("probes", (): ProbeSet => ({
+export function testPresets(b: BankBuilder) {
+    return b.shared("test presets", (): TestPresets => ({
         cc: new Map(
-            [...NONZERO_CCS, ...ZERO_CCS].map((c) => [c, ccProbe(b, c)])
+            [...NONZERO_CCS, ...ZERO_CCS].map((c) => [c, ccTestPreset(b, c)])
         ),
-        lsb: new Map(LSB_CCS.map((c) => [c, ccProbe(b, c + 32)])),
+        lsb: new Map(LSB_CCS.map((c) => [c, ccTestPreset(b, c + 32)])),
         source: new Map(
             (Object.keys(SOURCE_DEFAULTS) as SourceName[]).map((name) => [
                 name,
-                sourceProbe(b, name)
+                sourceTestPreset(b, name)
             ])
         ),
         drum: keyedPreset(b, {
@@ -250,18 +250,18 @@ export function probes(b: BankBuilder) {
 }
 
 /**
- * One probe note in a list of probes to play and check.
+ * One test note in a list of notes to play and check.
  */
-interface ProbeEntry {
+interface TestNote {
     label: string;
     preset: PresetRef;
 }
 
 /**
- * Every probe of the defaults: the controllers, the LSBs and the other sources.
+ * Every test note of the defaults: the controllers, the LSBs and the other sources.
  */
-export function defaultProbes(set: ProbeSet) {
-    const entries = new Array<ProbeEntry>();
+export function defaultTestNotes(set: TestPresets) {
+    const entries = new Array<TestNote>();
     for (const [c, preset] of set.cc)
         entries.push({ label: `CC ${c}`, preset });
     for (const [c, preset] of set.lsb)
@@ -272,27 +272,27 @@ export function defaultProbes(set: ProbeSet) {
 }
 
 /**
- * Plays every probe one after the other from the time. Returns the time after the last one.
+ * Plays every test note one after the other from the time. Returns the time after the last one.
  */
-export function playProbes(m: Timeline, time: number, entries: ProbeEntry[]) {
+export function playTestNotes(m: Timeline, time: number, entries: TestNote[]) {
     for (const [i, entry] of entries.entries())
-        probeNote(m, time + i * PROBE_SPACING, entry.preset);
-    return time + entries.length * PROBE_SPACING;
+        testNote(m, time + i * TEST_NOTE_SPACING, entry.preset);
+    return time + entries.length * TEST_NOTE_SPACING;
 }
 
 /**
- * Checks that every probe played from the time is at 440 Hz: each source at its default.
+ * Checks that every test note played from the time is at 440 Hz: each source at its default.
  */
-export function checkProbes(
+export function checkTestNotes(
     r: TestRender,
     time: number,
-    entries: ProbeEntry[],
+    entries: TestNote[],
     prefix: string
 ) {
     for (const [i, entry] of entries.entries())
         r.cents(
             `${prefix}${entry.label} at its default, in cents`,
-            probePitch(r, time + i * PROBE_SPACING),
+            testNotePitch(r, time + i * TEST_NOTE_SPACING),
             0
         );
 }

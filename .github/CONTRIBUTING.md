@@ -152,11 +152,11 @@ another note of the same test.
 
 ## Render
 
-The build writes the bank, loads the written file back (so the writer and the reader are both in the loop), and plays
+The build writes the bank, loads the written file back (so the writer and the reader are both tested), and plays
 the MIDI file through spessasynth_core at 48 kHz. Effects are enabled only in the sends group. No test may push the
 render above 0 dBFS, and the build fails when one does.
 
-Things core does that are outside the specification and must not leak into a test:
+Things core does that are outside the specification and must not affect a test:
 
 - Notes shorter than 30 ms are lengthened, and a voice is held for 70 ms before its exclusive class ends it.
 - Core adds two GS user drum sets at programs 64 and 65 of bank 0. Avoid GM and GS drum requests for those programs.
