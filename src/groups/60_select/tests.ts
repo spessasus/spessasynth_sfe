@@ -6,6 +6,7 @@ import {
     gsPart,
     MODE_MESSAGES,
     type ModeMessage,
+    SYSEX_ASSUMED,
     type Timeline
 } from "../../framework/midi_writer";
 import { defineTest } from "../../framework/types";
@@ -259,6 +260,12 @@ export function selectionTest(spec: {
     coreFinding?: string;
 }) {
     const expected = expect(spec.bank, spec.steps);
+    // Mode messages and part modes are System Exclusive messages
+    const sysex = spec.steps.some((step) =>
+        step.actions.some(
+            (a) => "reset" in a || "gsRhythm" in a || "xgPart" in a
+        )
+    );
     const lines = spec.steps.map((step, i) => {
         const e = expected[i];
         return `${step.label}: ${e.preset ? `${e.preset.name} (${e.cents} cents)` : "silence"}`;
@@ -268,7 +275,7 @@ export function selectionTest(spec: {
         title: spec.part ? `${spec.title} (${spec.part})` : spec.title,
         section: spec.section,
         description: spec.description,
-        pass: `${spec.pass} Expected, step by step: ${lines.join(". ")}.`,
+        pass: `${spec.pass} Expected, step by step: ${lines.join(". ")}.${sysex ? ` ${SYSEX_ASSUMED}` : ""}`,
         length: spec.steps.length * STEP_SECONDS,
         coreFinding: spec.coreFinding,
         channels: [0, 9],

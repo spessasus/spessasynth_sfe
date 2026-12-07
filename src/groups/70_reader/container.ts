@@ -205,7 +205,7 @@ const CON_05 = statementTest({
     title: "A later major version",
     section: "5.1",
     description: "The test bank with `ifil` 5.0.",
-    pass: "The bank is rejected (should). There is no reference render.",
+    pass: "The bank is rejected: the major version of an SFe file must be 4. There is no reference render.",
     statements: BASIC
 });
 
@@ -332,7 +332,7 @@ export const CONTAINER_GROUPS: Group[] = [
         sections: "5.1",
         intro: "The test bank with version 5.0.",
         test: CON_05,
-        expect: "reject-should",
+        expect: "reject",
         patch: (riff) => setVersion(riff, 5, 0)
     }),
     readerGroup({

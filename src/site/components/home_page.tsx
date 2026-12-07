@@ -47,7 +47,7 @@ export function HomePage(props: { assets: Assets }) {
             <p>
                 Every SFe feature extends a stage that SoundFont 2 already has
                 and defaults to the SoundFont 2 behavior. A bank without any SFe
-                feature can always be written as a valid SoundFont 2 file.
+                feature can be written as a valid SoundFont 2 file.
             </p>
             <p>
                 SFe is a public domain format. The specification is dedicated to

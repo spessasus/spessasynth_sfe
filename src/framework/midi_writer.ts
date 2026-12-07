@@ -58,6 +58,13 @@ export function rolandChecksum(addressAndData: number[]) {
 }
 
 /**
+ * The sentence that ends the pass text of every test that sends System Exclusive messages after its preamble. Which of
+ * them a synthesizer receives is not defined (spec section 11). The group build checks that the two agree.
+ */
+export const SYSEX_ASSUMED =
+    "The test assumes that the synthesizer receives its System Exclusive messages, which section 11 does not require.";
+
+/**
  * The events of one test. Times are seconds from the start of the test's own events.
  */
 export class Timeline {
@@ -191,6 +198,15 @@ export class Timeline {
     }
 
     /**
+     * Whether the test sends System Exclusive messages after its preamble.
+     */
+    public get sendsSysEx() {
+        return this.events.some(
+            (e) => e.status === STATUS.sysex && e.time >= 0
+        );
+    }
+
+    /**
      * A System Exclusive message, the whole message from 0xF0 to 0xF7. `port` 1 is the second port.
      */
     public sysex(time: number, bytes: number[], port = 0) {
@@ -208,22 +224,12 @@ export class Timeline {
         time: number,
         address: [number, number, number],
         data: number[],
-        device = 0x10,
         port = 0
     ) {
         const body = [...address, ...data];
         this.sysex(
             time,
-            [
-                0xf0,
-                0x41,
-                device,
-                0x42,
-                0x12,
-                ...body,
-                rolandChecksum(body),
-                0xf7
-            ],
+            [0xf0, 0x41, 0x10, 0x42, 0x12, ...body, rolandChecksum(body), 0xf7],
             port
         );
     }
@@ -235,18 +241,17 @@ export class Timeline {
         time: number,
         address: [number, number, number],
         data: number[],
-        deviceNumber = 0,
         port = 0
     ) {
         this.sysex(
             time,
-            [0xf0, 0x43, 0x10 | deviceNumber, 0x4c, ...address, ...data, 0xf7],
+            [0xf0, 0x43, 0x10, 0x4c, ...address, ...data, 0xf7],
             port
         );
     }
 
-    public gsReset(time: number, device = 0x10) {
-        this.gs(time, [0x40, 0x00, 0x7f], [0x00], device);
+    public gsReset(time: number) {
+        this.gs(time, [0x40, 0x00, 0x7f], [0x00]);
     }
 
     public marker(time: number, text: string) {

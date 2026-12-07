@@ -5,14 +5,14 @@ export const TESTS_NAME = "TESTS.md";
  * The name, the stage and the status of the specification, as the site and the PDF show them.
  */
 export const SPEC_FORMAT = "SpessaSynth SFe 4.0";
-export const SPEC_STAGE = "Draft 2";
+export const SPEC_STAGE = "Draft 3";
 export const SPEC_STATUS = "Not final and subject to change";
 export const SPEC_TITLE = `${SPEC_FORMAT} ${SPEC_STAGE}`;
 
 /**
  * The PDF is named after the version and the stage above, so change it with them.
  */
-export const SPEC_PDF_NAME = "spessasynth-sfe-specification-4-0-draft-2.pdf";
+export const SPEC_PDF_NAME = "spessasynth-sfe-specification-4-0-draft-3.pdf";
 
 /**
  * A page that only redirects to the PDF. Links from outside the site point here, so they keep working when the

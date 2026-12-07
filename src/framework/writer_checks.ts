@@ -2,11 +2,13 @@ import {
     EXTENDED_FLAG,
     GEN_SIZE,
     MOD_SIZE,
+    PHDR_SIZE,
     readMods,
+    SHDR_SIZE,
     XMOD_SIZE
 } from "./records";
 import type { BasicSoundBank } from "spessasynth_core";
-import { type RIFFChunk, RIFFFile } from "./patch";
+import { fourCC, type RIFFChunk, RIFFFile } from "./patch";
 import { loadBank } from "./render";
 
 const PDTA_ORDER = [
@@ -21,7 +23,7 @@ const PDTA_ORDER = [
     "shdr"
 ];
 const RECORD_SIZES: Record<string, number> = {
-    phdr: 38,
+    phdr: PHDR_SIZE,
     pbag: 4,
     pmod: MOD_SIZE,
     pgen: GEN_SIZE,
@@ -29,7 +31,7 @@ const RECORD_SIZES: Record<string, number> = {
     ibag: 4,
     imod: MOD_SIZE,
     igen: GEN_SIZE,
-    shdr: 46
+    shdr: SHDR_SIZE
 };
 
 function view(data: Uint8Array) {
@@ -147,8 +149,9 @@ function checkCurves(curv: RIFFChunk, errors: string[]) {
 }
 
 /**
- * Checks that a record of xdta only uses the fields the spec gives to it (names after 20 characters and the top
- * 16 bits of indices), given as byte ranges that may be non-zero.
+ * Checks that a record of xdta only uses the fields the spec gives to it (names after 20 characters, the top 16 bits
+ * of indices, the top 32 bits of sample addresses and the length of a sample), given as byte ranges that may be
+ * non-zero.
  */
 function checkUnusedFields(
     name: string,
@@ -170,6 +173,169 @@ function checkUnusedFields(
             }
 }
 
+const TEXT_IDS = [
+    "isng",
+    "INAM",
+    "ICRD",
+    "IENG",
+    "IPRD",
+    "ICOP",
+    "ICMT",
+    "ISFT"
+];
+
+/**
+ * The text sub-chunks of INFO: UTF-8 that ends with one or two zero bytes and has an even size (spec section 5.6).
+ * Returns their texts.
+ */
+function checkTexts(riff: RIFFFile, errors: string[]) {
+    const texts = new Map<string, string>();
+    for (const id of TEXT_IDS) {
+        const data = riff.tryFind(`LIST:INFO/${id}`)?.data;
+        if (!data) continue;
+        // A reader stops at the first zero byte, so anything after it is lost
+        const zero = data.indexOf(0);
+        const length = zero === -1 ? data.length : zero;
+        const zeros = data.length - length;
+        if (data.subarray(length).some((b) => b !== 0))
+            errors.push(`${id} has a zero byte inside its text`);
+        else if (data.length % 2 !== 0 || zeros < 1 || zeros > 2)
+            errors.push(
+                `${id} is ${data.length} bytes and ends with ${zeros} zeros`
+            );
+        try {
+            const decoder = new TextDecoder("utf-8", { fatal: true });
+            texts.set(id, decoder.decode(data.subarray(0, length)));
+        } catch {
+            errors.push(`${id} is not valid UTF-8`);
+        }
+    }
+    return texts;
+}
+
+/**
+ * A WAV container: one channel in a format of spec section 6.3, as format tag and bits, and the rate of the sample
+ * header. Returns the number of sample data points in its `data` chunk. Like a reader, it walks the chunks up to
+ * `dwEnd`, cuts a chunk that runs past `dwEnd` there and ignores the size of the `RIFF` chunk.
+ */
+function checkWAV(
+    index: number,
+    bytes: Uint8Array,
+    rate: number,
+    errors: string[]
+) {
+    if (bytes.length < 12 || fourCC(bytes, 8) !== "WAVE") {
+        errors.push(`Sample ${index} is a RIFF file, but not a WAV file`);
+        return;
+    }
+    const v = view(bytes);
+    let fmt: DataView | undefined;
+    let dataSize: number | undefined;
+    let o = 12;
+    while (o + 8 <= bytes.length) {
+        const id = fourCC(bytes, o);
+        // A chunk that runs past `dwEnd` ends there, as a reader reads it
+        const size = Math.min(v.getUint32(o + 4, true), bytes.length - o - 8);
+        // The first of each is the one a reader uses
+        if (id === "fmt " && !fmt)
+            fmt = view(bytes.subarray(o + 8, o + 8 + size));
+        if (id === "data" && dataSize === undefined) dataSize = size;
+        o += 8 + size + (size % 2);
+    }
+    if (!fmt || dataSize === undefined) {
+        errors.push(
+            `The WAV file of sample ${index} has no fmt or no data chunk`
+        );
+        return;
+    }
+    const tag = fmt.byteLength >= 16 ? fmt.getUint16(0, true) : 0;
+    if (fmt.byteLength < (tag === 0xff_fe ? 26 : 16)) {
+        errors.push(`The fmt chunk of sample ${index} is too short`);
+        return;
+    }
+    const bits = fmt.getUint16(14, true);
+    const channels = fmt.getUint16(2, true);
+    const format = `${tag === 0xff_fe ? fmt.getUint16(24, true) : tag} ${bits}`;
+    if (!["1 8", "1 16", "1 24", "3 32"].includes(format))
+        errors.push(`Sample ${index} has the WAV format ${format}`);
+    if (channels !== 1) errors.push(`Sample ${index} has ${channels} channels`);
+    const own = fmt.getUint32(4, true);
+    if (rate !== 0 && own !== rate)
+        errors.push(
+            `Sample ${index} has ${own} Hz in its fmt chunk, not the ${rate} Hz of its sample header`
+        );
+    return Math.floor(dataSize / Math.max(1, (channels * bits) / 8));
+}
+
+/**
+ * An Ogg Vorbis container: one Vorbis stream of one channel, not chained or multiplexed, with the rate of the sample
+ * header (spec section 6.3). Returns the granule position of its last page, which is the number of sample data
+ * points it holds.
+ */
+function checkOgg(
+    index: number,
+    bytes: Uint8Array,
+    rate: number,
+    errors: string[]
+) {
+    const v = view(bytes);
+    const name = `The Ogg stream of sample ${index}`;
+    let o = 0;
+    let granule = -1n;
+    let serial: number | undefined;
+    let first = true;
+    while (o < bytes.length) {
+        if (o + 27 > bytes.length || fourCC(bytes, o) !== "OggS") {
+            errors.push(`${name} has no page at byte ${o}`);
+            return;
+        }
+        const segments = bytes[o + 26];
+        const body = o + 27 + segments;
+        const size = bytes
+            .subarray(o + 27, body)
+            .reduce((sum, lacing) => sum + lacing, 0);
+        if (body + size > bytes.length) {
+            errors.push(`${name} is cut off`);
+            return;
+        }
+        const flags = bytes[o + 5];
+        const end = body + size;
+        // Bit 1 begins a logical stream and bit 2 ends one, so they belong to the first and the last page only
+        const last = end === bytes.length;
+        if (first && !(flags & 0x02))
+            errors.push(`${name} does not begin a logical stream`);
+        if (!first && flags & 0x02)
+            errors.push(`${name} begins a second logical stream at byte ${o}`);
+        if (last && !(flags & 0x04))
+            errors.push(`${name} does not end its logical stream`);
+        if (!last && flags & 0x04)
+            errors.push(`${name} ends its logical stream early, at byte ${o}`);
+        if (serial !== undefined && v.getUint32(o + 14, true) !== serial)
+            errors.push(`${name} has a second serial number at byte ${o}`);
+        serial = v.getUint32(o + 14, true);
+        if (first) {
+            // The identification header: type 1, "vorbis", the version, the number of channels and the rate
+            const own = v.getUint32(body + 12, true);
+            if (bytes[body] !== 1 || fourCC(bytes, body + 1) !== "vorb")
+                errors.push(`${name} is not Vorbis`);
+            else if (bytes[body + 11] !== 1)
+                errors.push(`${name} has ${bytes[body + 11]} channels`);
+            else if (rate !== 0 && own !== rate)
+                errors.push(
+                    `${name} has ${own} Hz, not the ${rate} Hz of its sample header`
+                );
+        }
+        granule = v.getBigInt64(o + 6, true);
+        first = false;
+        o = end;
+    }
+    if (granule < 0n) {
+        errors.push(`${name} has no granule position on its last page`);
+        return;
+    }
+    return Number(granule);
+}
+
 /**
  * Names as a reader gives them back: at most 40 characters, without trailing spaces.
  */
@@ -183,18 +349,27 @@ function names(list: readonly { name: string }[]) {
 export function checkWrittenBank(bytes: Uint8Array, source: BasicSoundBank) {
     const errors = new Array<string>();
     const riff = RIFFFile.parse(bytes);
-    if (riff.root.listType !== "sfen")
-        errors.push(`The form type is ${riff.root.listType}, not sfen`);
+    if (riff.root.listType !== "SFe4")
+        errors.push(`The form type is ${riff.root.listType}, not SFe4`);
+    for (const path of ["LIST:INFO/irom", "LIST:INFO/iver", "LIST:sdta/sm24"])
+        if (riff.tryFind(path)) errors.push(`${path} must not be written`);
 
     const ifil = view(riff.find("LIST:INFO/ifil").data);
     if (ifil.getUint16(0, true) !== 4 || ifil.getUint16(2, true) !== 0)
         errors.push(
             `ifil is ${ifil.getUint16(0, true)}.${ifil.getUint16(2, true)}, not 4.0`
         );
-    const isng = new TextDecoder()
-        .decode(riff.find("LIST:INFO/isng").data)
-        .replace(/\0+$/, "");
+    const texts = checkTexts(riff, errors);
+    const isng = texts.get("isng");
     if (isng !== "SFe 4") errors.push(`isng is "${isng}", not "SFe 4"`);
+    const date = texts.get("ICRD");
+    if (
+        date !== undefined &&
+        !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}:\d{2}Z)?$/.test(date)
+    )
+        errors.push(`ICRD is "${date}", not a date of section 5.6`);
+    if (texts.get("ICMT") !== source.soundBankInfo.comment)
+        errors.push(`ICMT is "${texts.get("ICMT")}"`);
 
     const curv = riff.tryFind("LIST:INFO/CURV");
     const curveCount = curv ? checkCurves(curv, errors) : 0;
@@ -225,7 +400,6 @@ export function checkWrittenBank(bytes: Uint8Array, source: BasicSoundBank) {
     checkModulators("pmod", riff.find("LIST:pdta/pmod").data, errors);
     checkModulators("imod", riff.find("LIST:pdta/imod").data, errors);
 
-    // The xdta-list chunk is optional (spec section 4.2)
     const xdta = riff.tryFind("LIST:INFO/LIST:xdta");
     if (xdta) {
         const ids = xdta.children.map((c) => c.id);
@@ -260,7 +434,7 @@ export function checkWrittenBank(bytes: Uint8Array, source: BasicSoundBank) {
                     errors
                 );
         }
-        // Names, and the top 16 bits of the bag, generator, modulator and link indices
+        // Names, the top 16 bits of the indices, the top 32 bits of the sample addresses and the length
         const used: Record<string, [number, number][]> = {
             phdr: [
                 [0, 20],
@@ -271,6 +445,8 @@ export function checkWrittenBank(bytes: Uint8Array, source: BasicSoundBank) {
             ibag: [[0, 4]],
             shdr: [
                 [0, 20],
+                [20, 28],
+                [36, 40],
                 [42, 44]
             ]
         };
@@ -279,24 +455,82 @@ export function checkWrittenBank(bytes: Uint8Array, source: BasicSoundBank) {
             if (ext)
                 checkUnusedFields(id, ext, RECORD_SIZES[id], ranges, errors);
         }
-    }
+        const terminal = part("shdr")?.subarray(-RECORD_SIZES.shdr);
+        if (terminal?.some((b) => b !== 0))
+            errors.push("The terminal record of xdta shdr is not all zero");
+    } else errors.push("xdta is missing");
 
     const phdr = view(riff.find("LIST:pdta/phdr").data);
-    for (let o = 0; o < phdr.byteLength; o += 38)
+    for (let o = 0; o < phdr.byteLength; o += PHDR_SIZE)
         if (phdr.getUint16(o + 22, true) & 0x80_00)
-            errors.push(`Preset header ${o / 38} has bit 15 of wBank set`);
+            errors.push(
+                `Preset header ${o / PHDR_SIZE} has bit 15 of wBank set`
+            );
 
     const shdr = view(riff.find("LIST:pdta/shdr").data);
     const smpl = riff.find("LIST:sdta/smpl").data;
-    for (let o = 0; o + 46 < shdr.byteLength; o += 46) {
-        if (!(shdr.getUint16(o + 44, true) & 0x10)) continue;
+    const ext = riff.tryFind("LIST:INFO/LIST:xdta/shdr")?.data;
+    const top = ext?.length === shdr.byteLength ? view(ext) : undefined;
+    for (let o = 0; o + SHDR_SIZE < shdr.byteLength; o += SHDR_SIZE) {
+        if (shdr.getUint16(o + 44, true) & 0x80_10)
+            errors.push(
+                `Sample ${o / SHDR_SIZE} has bit 4 or 15 of its type set`
+            );
         const start = shdr.getUint32(o + 20, true);
-        if (String.fromCharCode(...smpl.subarray(start, start + 4)) !== "OggS")
-            errors.push(`Compressed sample ${o / 46} is not an Ogg stream`);
+        const end = shdr.getUint32(o + 24, true);
+        // The top 32 bits are in xdta, and the test banks are far below 4 GB
+        if (top?.getUint32(o + 20, true) || top?.getUint32(o + 24, true))
+            errors.push(`Sample ${o / SHDR_SIZE} has an address above 4 GB`);
+        if (end <= start || end > smpl.length) {
+            errors.push(
+                `The container of sample ${o / SHDR_SIZE} is not in smpl`
+            );
+            continue;
+        }
+        const container = smpl.subarray(start, end);
+        const id = fourCC(container, 0);
+        // Spec section 6.3 recommends the same rate in the container. A rate of 0 plays as silence, so it has no match.
+        const rate = shdr.getUint32(o + 36, true);
+        const points =
+            id === "RIFF"
+                ? checkWAV(o / SHDR_SIZE, container, rate, errors)
+                : id === "OggS"
+                  ? checkOgg(o / SHDR_SIZE, container, rate, errors)
+                  : undefined;
+        if (id !== "RIFF" && id !== "OggS")
+            errors.push(`Sample ${o / SHDR_SIZE} is not in a container`);
+        const length = top?.getUint32(o + 36, true);
+        const given = source.samples[o / SHDR_SIZE]?.sampleLength;
+        if (length !== undefined && length !== given)
+            errors.push(
+                `Sample ${o / SHDR_SIZE} has the length ${length}, but it was given ${given} points`
+            );
+        if (length !== undefined && points !== undefined && length > points)
+            errors.push(
+                `Sample ${o / SHDR_SIZE} has the length ${length}, but its container holds ${points} points`
+            );
+        // The suite encodes each Vorbis stream from the whole sample.
+        // Thus a stream that starts at granule position 0 ends at the length.
+        if (id === "OggS" && points !== undefined && points !== given)
+            errors.push(
+                `The Ogg stream of sample ${o / SHDR_SIZE} ends at granule position ${points}, not at the ${given} points it was encoded from`
+            );
+        if (end % 2 !== 0 && end === smpl.length)
+            errors.push(
+                `The container of sample ${o / SHDR_SIZE} has no pad byte after it`
+            );
+        else if (end % 2 !== 0 && smpl[end] !== 0)
+            errors.push(`The pad byte after sample ${o / SHDR_SIZE} is not 0`);
+        if (start % 2 !== 0)
+            errors.push(
+                `The container of sample ${o / SHDR_SIZE} is at an odd byte`
+            );
     }
 
     // Names of up to 40 characters must come back whole. Readers trim trailing spaces, so they don't count.
     const loaded = loadBank(bytes);
+    if (loaded.soundBankInfo.comment !== source.soundBankInfo.comment)
+        errors.push("The comment did not come back");
     const pairs: [string, string[], string[]][] = [
         ["preset", names(source.presets), names(loaded.presets)],
         ["instrument", names(source.instruments), names(loaded.instruments)],

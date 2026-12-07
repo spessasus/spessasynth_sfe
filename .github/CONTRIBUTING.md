@@ -113,12 +113,14 @@ the note gets removed.
 - One second of silence between tests.
 - Tests use channel 1 unless they are about channels.
 - Notes are at least 100 ms long.
-- Every System Exclusive message carries a correct checksum.
+- Every System Exclusive message carries a correct checksum and the usual device id. Which messages a synthesizer
+  receives is not defined, so the pass text of a test that sends them after its preamble ends with `SYSEX_ASSUMED`
+  from `src/framework/midi_writer.ts`. The build checks this.
 
 ## Samples
 
-All generated in code at 48 kHz and 16 bit. They peak at -12 dBFS, which leaves room for the tests that play above
-unity. A looped sample has guard points on both sides of its loop.
+All generated in code at 48 kHz, and core stores them as 32-bit float WAV files. They peak at -12 dBFS, which leaves
+room for the tests that play above unity. A looped sample has guard points on both sides of its loop.
 
 | Sample             | Content                                                                | Used for                              |
 | ------------------ | ---------------------------------------------------------------------- | ------------------------------------- |
@@ -138,7 +140,7 @@ The level and the pitch of every test depend on the bank's `DMOD`, so each group
 
 | Groups                           | `DMOD`                                                                                                                             |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 10, 50 to 52, 60 to 65, 70 to 98 | Empty unless the group says otherwise. Velocity, CC 7, the pitch wheel and CC 1 do nothing unless a test's own modulator uses them |
+| 10, 50 to 52, 60 to 65, 70 to 99 | Empty unless the group says otherwise. Velocity, CC 7, the pitch wheel and CC 1 do nothing unless a test's own modulator uses them |
 | 20                               | Only the modulators that MOD-14, MOD-25 and MOD-31 name, on controllers no other test uses                                         |
 | 30, 40                           | The list of `new BasicSoundBank()`, untouched                                                                                      |
 | 31, 32                           | Set by the group                                                                                                                   |
@@ -172,8 +174,8 @@ and the build checks that core rejects it.
 ## Checks on the written files
 
 The specification has rules for writers too. The build checks them on every bank before it is patched: the form type,
-the version, `DMOD`, `XMOD`, `xdta`, the extended records, `wBank`, compressed samples and names of 40 characters. These
-check core's writer, and a failure there is a finding for core, not for the test.
+the version, the text sub-chunks, `DMOD`, `XMOD`, `xdta`, the extended records, `wBank`, the sample containers and names
+of 40 characters. These check core's writer, and a failure there is a finding for core, not for the test.
 
 ## Code style
 

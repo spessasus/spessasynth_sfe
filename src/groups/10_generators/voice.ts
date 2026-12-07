@@ -1,3 +1,4 @@
+import { SYSEX_ASSUMED } from "../../framework/midi_writer";
 import { GeneratorTypes as G } from "spessasynth_core";
 import {
     type BankBuilder,
@@ -313,7 +314,7 @@ export const GEN_56 = defineTest({
     section: "7.1.1 #88, 11.5",
     description:
         "Five notes of 0.2 s with `ignoreNoteOff` 1 and `exclusiveClass` 9, each ended 0.6 s after its note on by: CC 123, CC 123 while CC 64 is down, CC 120, a note of key 81 in the same class (a zone that is far too quiet to hear), and a GS Reset. The first two play key 70, whose zone has a release of 1 s, the others key 69 with a release of 0.2 s.",
-    pass: "The first two release at once, also with the pedal down: between 0.1 and 0.3 s after CC 123 the level falls by 17 dB, the slope of the 1 s release. CC 120 cuts the third at once, silent 0.1 s later. The note of the same class ends the fourth, with a very short release (should). The GS Reset ends or releases the last one. Each note sounds until its ending message, after its note off.",
+    pass: `The first two release at once, also with the pedal down: between 0.1 and 0.3 s after CC 123 the level falls by 17 dB, the slope of the 1 s release. CC 120 cuts the third at once, silent 0.1 s later. The note of the same class ends the fourth, with a very short release (should). The GS Reset ends or releases the last one. Each note sounds until its ending message, after its note off. ${SYSEX_ASSUMED}`,
     length: 5,
     bank: (b) => [
         b.preset({

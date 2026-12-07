@@ -1,5 +1,5 @@
 import {
-    BasicSoundBank,
+    type BasicSoundBank,
     GeneratorTypes as G,
     ModulatorSource
 } from "spessasynth_core";
@@ -8,7 +8,8 @@ import { sevenBitX } from "../../framework/spec_math";
 import { defineTest, type Group } from "../../framework/types";
 import {
     EXTENDED_FLAG,
-    patchMod,
+    NAME_SIZE,
+    PHDR_SIZE,
     setDword,
     withoutLastRecord,
     XMOD_SIZE
@@ -19,128 +20,47 @@ import {
     pitchPreset,
     plain,
     readerGroup,
-    type Statement,
     statementTest,
     viaCC11
 } from "./common";
 
-/**
- * The amounts of the modulators the xdta tests flag by hand.
- */
-const FLAGGED_PLAIN = 350;
-
-/**
- * The default modulator of CC 16 through a linear custom curve, and the zone modulator identical to it that must
- * be ignored, of CON-09 and CON-10.
- */
-const SUPERSEDE = { default: 600, zone: 1000 };
-
-/**
- * A new CC 16 source through the linear curve of the CON-09 and CON-10 `DMOD`. CC 16 is 0 unless a statement
- * sets it, so the default modulator only acts on that statement.
- */
-function supersedeSource(bank: BasicSoundBank) {
-    const curve = bank.customCurves.find((c) => c.name === "CC 16");
-    if (!curve) throw new Error("CON-09: the CC 16 curve of DMOD is missing");
-    return new ModulatorSource(16, curve, true, false, false);
-}
-
-/**
- * The statements of the tests where `xdta` is missing or ignored.
- */
-function xdtaIgnored(): Statement[] {
-    return [
-        {
-            label: "a custom curve modulator",
-            cents: plain(190).cents,
-            build: (b) =>
-                pitchPreset(b, "curve", [
-                    curved(b, 4096, 1230).modulator,
-                    plain(190).modulator
-                ])
-        },
-        {
-            label: "a modulator with the flag and no curve",
-            cents: plain(200).cents,
-            build: (b) =>
-                pitchPreset(b, "flag", [
-                    viaCC11(FLAGGED_PLAIN).modulator,
-                    plain(200).modulator
-                ])
-        },
-        {
-            label: "a custom curve modulator in a preset zone",
-            cents: plain(210).cents,
-            build: (b) =>
-                pitchPreset(
-                    b,
-                    "preset curve",
-                    [plain(210).modulator],
-                    [curved(b, 4096, 440).modulator]
-                )
-        },
-        {
-            label: "a default modulator, and an ignored zone modulator identical to it",
-            cents: (SUPERSEDE.default * sevenBitX(127)) / 16_384,
-            cc: [16, 127],
-            build: (b) =>
-                pitchPreset(b, "supersede", [
-                    mod(
-                        supersedeSource(b.bank),
-                        new ModulatorSource(),
-                        G.fineTune,
-                        SUPERSEDE.zone
-                    )
-                ])
-        }
-    ];
-}
-
-/**
- * The DMOD of CON-09 and CON-10: CC 16 through a linear custom curve to `fineTune`.
- */
-function supersedeDefaults(bank: BasicSoundBank, b: BankBuilder) {
-    b.curve(
-        [
-            [0, 0],
-            [16_384, 16_384]
-        ],
-        "CC 16"
-    );
-    bank.defaultModulators = [
-        mod(
-            supersedeSource(bank),
-            new ModulatorSource(),
-            G.fineTune,
-            SUPERSEDE.default
-        )
-    ];
-}
-
-const XDTA_IGNORED_TEXT = {
-    section: "5.5, 5.5.1, 7.3",
-    pass: "The modulators with the flag or a custom curve are ignored, in instrument and preset zones, and the others act. The default modulator acts: the ignored zone modulator identical to it supersedes nothing."
-};
-
-const XDTA_IGNORED_DESCRIPTION =
-    "`DMOD` holds one modulator, CC 16 through a linear custom curve to `fineTune` with 600, and its record in `XMOD`. Zones with a custom curve modulator, with a modulator that has the flag and no custom curve, with a custom curve modulator in the preset zone, and with a modulator identical to the default one (amount 1000, flagged), with CC 16 at 127. Each zone with a constant modulator that stays.";
-
 const CON_09 = statementTest({
     id: "CON-09",
+    rejected: true,
     title: "No xdta",
-    description: `The bank has no \`xdta\` list. ${XDTA_IGNORED_DESCRIPTION}`,
-    ...XDTA_IGNORED_TEXT,
-    statements: xdtaIgnored()
+    section: "5.5",
+    description: "The bank has no `xdta` list.",
+    pass: "The bank is rejected: an SFe file without `xdta` is not valid. There is no reference render.",
+    // The bank is rejected, so the statement only builds it and its pitch never plays
+    statements: [
+        {
+            label: "a constant modulator",
+            cents: plain(190).cents,
+            build: (b) => pitchPreset(b, "plain", [plain(190).modulator])
+        }
+    ]
 });
 
+/**
+ * The CON-10 test, shared by two banks whose `xdta` is unsound in two ways.
+ */
 function unsoundTest(part: string, what: string) {
     return statementTest({
         id: "CON-10",
+        rejected: true,
         title: `A structurally unsound xdta (${part})`,
-        description: `The \`xdta\` list ${what}, so it is structurally unsound. ${XDTA_IGNORED_DESCRIPTION}`,
-        ...XDTA_IGNORED_TEXT,
-        pass: `The whole \`xdta\` is ignored, as in CON-09. ${XDTA_IGNORED_TEXT.pass}`,
-        statements: xdtaIgnored()
+        section: "5.5",
+        description: `The \`xdta\` list ${what}, so it is structurally unsound.`,
+        pass: "The bank is rejected: an SFe file with a structurally unsound `xdta` is not valid. There is no reference render.",
+        // The bank is rejected, so the statement only builds it and its pitch never plays
+        statements: [
+            {
+                label: "a custom curve modulator",
+                cents: (440 * 4096) / 16_384,
+                build: (b) =>
+                    pitchPreset(b, "curve", [curved(b, 4096, 440).modulator])
+            }
+        ]
     });
 }
 
@@ -196,16 +116,54 @@ const CON_12_AMOUNTS = {
     flagOnly: 360,
     curveNoFlag: 1280,
     transform: 1300,
-    amountIndex: 1320
+    amountIndex: 1320,
+    supersede: 1000
 };
+
+/**
+ * The amount of the CON-12 default modulator, CC 16 through a linear custom curve. The zone modulator identical to
+ * it has the amount `CON_12_AMOUNTS.supersede`.
+ */
+const DEFAULT_AMOUNT = 600;
+
+/**
+ * A new CC 16 source through the linear curve of the CON-12 `DMOD`. CC 16 is 0 unless a statement sets it, so the
+ * default modulator only acts on that statement.
+ */
+function supersedeSource(bank: BasicSoundBank) {
+    const curve = bank.customCurves.find((c) => c.name === "CC 16");
+    if (!curve) throw new Error("CON-12: the CC 16 curve of DMOD is missing");
+    return new ModulatorSource(16, curve, true, false, false);
+}
+
+/**
+ * The DMOD of CON-12: CC 16 through a linear custom curve to `fineTune`.
+ */
+function supersedeDefaults(bank: BasicSoundBank, b: BankBuilder) {
+    b.curve(
+        [
+            [0, 0],
+            [16_384, 16_384]
+        ],
+        "CC 16"
+    );
+    bank.defaultModulators = [
+        mod(
+            supersedeSource(bank),
+            new ModulatorSource(),
+            G.fineTune,
+            DEFAULT_AMOUNT
+        )
+    ];
+}
 
 const CON_12 = statementTest({
     id: "CON-12",
     title: "Extended records that are taken but not used",
-    section: "5.5.1",
+    section: "5.5.1, 7.4",
     description:
-        "Five zones, each with a modulator that has something wrong with its extended record, followed by a normal custom curve modulator with a curve of its own: a record with a non-zero reserved byte, a modulator with the flag and no custom curve (its record is zeros), a custom curve modulator without the flag (and without a record), a custom curve modulator with the transform 0x8001, and a custom curve modulator whose record also gives a curve index for its amount source, which is not of type 4.",
-    pass: "The first four are ignored, and the fifth acts with its own curve. Every following modulator gets its own curve: each flagged modulator takes its record, also when it is ignored.",
+        "Six zones. In the first five, a modulator that has something wrong with its extended record is followed by a normal custom curve modulator with a curve of its own: a record with a non-zero reserved byte, a modulator with the flag and no custom curve (its record is zeros), a custom curve modulator without the flag (and without a record), a custom curve modulator with the transform 0x8001, and a custom curve modulator whose record also gives a curve index for its amount source, which is not of type 4. `DMOD` holds one modulator, CC 16 through a linear custom curve to `fineTune` with 600. The sixth zone has a modulator identical to it, with 1000, whose record has a non-zero reserved byte, and plays with CC 16 at 127.",
+    pass: "The first four are ignored, and the fifth acts with its own curve. Every following modulator gets its own curve: each flagged modulator takes its record, also when it is ignored. The sixth zone plays the 600 of the default modulator: its ignored zone modulator supersedes nothing.",
     statements: [
         {
             label: "a non-zero reserved byte",
@@ -253,6 +211,20 @@ const CON_12 = statementTest({
                     curved(b, 8192, CON_12_AMOUNTS.amountIndex).modulator,
                     curved(b, 12_288, 1330).modulator
                 ])
+        },
+        {
+            label: "a default modulator, and an ignored zone modulator identical to it",
+            cents: (DEFAULT_AMOUNT * sevenBitX(127)) / 16_384,
+            cc: [16, 127],
+            build: (b) =>
+                pitchPreset(b, "supersede", [
+                    mod(
+                        supersedeSource(b.bank),
+                        new ModulatorSource(),
+                        G.fineTune,
+                        CON_12_AMOUNTS.supersede
+                    )
+                ])
         }
     ]
 });
@@ -263,12 +235,6 @@ const CON_12 = statementTest({
 const LONG_NAME = "CON-20 a preset name of 32 chars";
 const SHORT_NAME = "CON-20 short";
 const XDTA_GARBAGE = "not part of the name";
-
-/**
- * The size of a `phdr` record, and of its name field.
- */
-const PHDR_SIZE = 38;
-const NAME_SIZE = 20;
 
 /**
  * The name field of a `phdr` record as text, up to its first zero byte.
@@ -338,18 +304,11 @@ export const XDTA_GROUPS: Group[] = [
         number: 81,
         slug: "xdta-missing",
         title: "No xdta",
-        sections: "5.5.1",
+        sections: "5.5",
         intro: "A bank without the `xdta` list.",
         test: CON_09,
-        dmod: supersedeDefaults,
-        patch: (riff) => {
-            patchMod(
-                riff.find("LIST:pdta/imod"),
-                FLAGGED_PLAIN,
-                (r) => (r.transform |= EXTENDED_FLAG)
-            );
-            riff.find("LIST:INFO/LIST:xdta").remove();
-        }
+        expect: "reject",
+        patch: (riff) => riff.find("LIST:INFO/LIST:xdta").remove()
     }),
     readerGroup({
         number: 82,
@@ -358,12 +317,8 @@ export const XDTA_GROUPS: Group[] = [
         sections: "5.5",
         intro: "A bank whose `xdta` list has no `pgen`.",
         test: unsoundTest("a sub-chunk missing", "has no `pgen` sub-chunk"),
-        dmod: supersedeDefaults,
+        expect: "reject",
         patch: (riff) => {
-            // With a record of its own, so the records still match and only the broken xdta is wrong
-            editMods(riff, "imod", (find) => {
-                find(FLAGGED_PLAIN).record.transform |= EXTENDED_FLAG;
-            });
             riff.find("LIST:INFO/LIST:xdta/pgen").remove();
         }
     }),
@@ -377,12 +332,8 @@ export const XDTA_GROUPS: Group[] = [
             "an ibag of another size",
             "has an `ibag` one record longer than the `ibag` of `pdta`"
         ),
-        dmod: supersedeDefaults,
+        expect: "reject",
         patch: (riff) => {
-            // With a record of its own, so the records still match and only the broken xdta is wrong
-            editMods(riff, "imod", (find) => {
-                find(FLAGGED_PLAIN).record.transform |= EXTENDED_FLAG;
-            });
             const ibag = riff.find("LIST:INFO/LIST:xdta/ibag");
             ibag.setData(new Uint8Array([...ibag.data, 0, 0, 0, 0]));
         }
@@ -439,13 +390,15 @@ export const XDTA_GROUPS: Group[] = [
         number: 85,
         slug: "xrec",
         title: "Extended records that are taken but not used",
-        sections: "5.5.1",
-        intro: "A bank with extended records that a reader must take and not use.",
+        sections: "5.5.1, 7.4",
+        intro: "A bank with extended records that a reader must take and not use. Its `DMOD` holds one modulator, CC 16 through a linear custom curve to `fineTune`.",
         test: CON_12,
+        dmod: supersedeDefaults,
         patch: (riff) =>
             editMods(riff, "imod", (find) => {
                 const a = CON_12_AMOUNTS;
                 find(a.reserved).extended![8] = 1;
+                find(a.supersede).extended![8] = 1;
                 find(a.flagOnly).record.transform |= EXTENDED_FLAG;
                 const noFlag = find(a.curveNoFlag);
                 noFlag.record.transform &= ~EXTENDED_FLAG;

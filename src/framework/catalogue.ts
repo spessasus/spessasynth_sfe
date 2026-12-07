@@ -13,13 +13,11 @@ export function groupFiles(group: Group) {
 }
 
 /**
- * The note on a group whose bank a reader must or should reject, or undefined.
+ * The note on a group whose bank a reader must reject, or undefined.
  */
 export function rejectNote(group: Group) {
     if (group.expect === "reject")
         return "A reader must reject this bank, so it has no reference render.";
-    if (group.expect === "reject-should")
-        return "A reader should reject this bank, so it has no reference render.";
     return undefined;
 }
 
@@ -73,7 +71,8 @@ To run a group:
 
 Unless a group says otherwise, every test starts on a whole second, with a short click on channel 16, a marker meta
 event that holds its id and title, and a GS Reset that puts the synthesizer back into a known state. Its own notes
-start half a second later.
+start half a second later. The tests assume that the synthesizer receives this GS Reset, which section 11 does not
+require.
 
 A criterion marked "(should)" or "(may)" follows the wording of the specification. A synthesizer that differs there is
 not wrong.

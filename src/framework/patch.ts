@@ -120,7 +120,10 @@ export class RIFFFile {
     }
 }
 
-function fourCC(bytes: Uint8Array, offset: number) {
+/**
+ * Four bytes as text.
+ */
+export function fourCC(bytes: Uint8Array, offset: number) {
     return String.fromCharCode(...bytes.subarray(offset, offset + 4));
 }
 

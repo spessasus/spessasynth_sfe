@@ -182,6 +182,8 @@ export function TestsPage(props: {
                 Unless a group says otherwise, every test starts on a whole
                 second, with a short click on channel 16, a marker that holds
                 its id and a GS Reset. Its own notes start half a second later.
+                The tests assume that the synthesizer receives this GS Reset,
+                which section 11 does not require.
             </p>
             <a class="download" href={ZIP_NAME} download>
                 <span>

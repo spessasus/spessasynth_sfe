@@ -16,6 +16,21 @@ export const XMOD_SIZE = 16;
 export const GEN_SIZE = 4;
 
 /**
+ * The size of a `phdr` record.
+ */
+export const PHDR_SIZE = 38;
+
+/**
+ * The size of a `shdr` record.
+ */
+export const SHDR_SIZE = 46;
+
+/**
+ * The size of the name field in the `phdr`, `inst` and `shdr` records.
+ */
+export const NAME_SIZE = 20;
+
+/**
  * One modulator record (SoundFont 2 section 7.4).
  */
 export interface ModRecord {

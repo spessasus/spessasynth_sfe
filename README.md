@@ -8,7 +8,7 @@ SFe (SF-Enhanced) 4.0 is a sound bank format that extends SoundFont 2.04. This r
 [specification](https://spessasus.github.io/spessasynth_sfe/spec.html) and its
 [compliance tests](https://spessasus.github.io/spessasynth_sfe/tests.html).
 
-The specification is draft 2 of SFe 4.0. It is not final and is subject to change. Feedback is welcome in the
+The specification is draft 3 of SFe 4.0. It is not final and is subject to change. Feedback is welcome in the
 [issue tracker](https://github.com/spessasus/spessasynth_sfe/issues).
 
 Some of my original ideas for the format are more than [2 years old](https://github.com/SFe-Team-was-taken/SFE/issues/6).
@@ -21,7 +21,7 @@ filter type, a voice delay and more), custom modulator curves, default modulator
 sizes and a defined MIDI behavior, so a bank sounds the same in every synthesizer that reads it.
 
 Every SFe feature extends a stage that SoundFont 2 already has and defaults to the SoundFont 2 behavior. A bank without
-any SFe feature can always be written as a valid SoundFont 2 file.
+any SFe feature can be written as a valid SoundFont 2 file.
 
 SFe is a public domain format. The specification is dedicated to the public domain under CC0 1.0, so anyone may
 implement it, extend it or copy it, without asking and without attribution.

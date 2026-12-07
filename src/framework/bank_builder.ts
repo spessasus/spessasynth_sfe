@@ -192,7 +192,7 @@ export class BankBuilder {
                 VORBIS_SAMPLE.loopStart,
                 VORBIS_SAMPLE.loopEnd
             );
-            sample.setCompressedData(VORBIS_SAMPLE.ogg);
+            sample.setRawData(VORBIS_SAMPLE.ogg, VORBIS_SAMPLE.data.length);
             this.bank.addSamples(sample);
             this.samples.set(name, sample);
             return sample;

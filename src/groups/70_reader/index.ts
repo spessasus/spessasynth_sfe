@@ -4,6 +4,7 @@ import { CURVE_GROUPS } from "./curves";
 import { IGNORED_GROUPS } from "./ignored";
 import { INDEX_MSB_GROUPS } from "./index_msb";
 import { PLAYBACK_GROUPS } from "./playback";
+import { SAMPLE_GROUPS } from "./samples";
 import { XDTA_GROUPS } from "./xdta";
 import { XMOD_GROUPS } from "./xmod";
 
@@ -16,6 +17,7 @@ export const READER_GROUPS: Group[] = [
     ...XDTA_GROUPS,
     ...CURVE_GROUPS,
     ...IGNORED_GROUPS,
+    ...SAMPLE_GROUPS,
     ...PLAYBACK_GROUPS,
     ...INDEX_MSB_GROUPS
 ];

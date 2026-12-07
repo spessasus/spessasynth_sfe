@@ -30,13 +30,12 @@
         "*.{json,md,yml,yaml,css}": "prettier --write"
     },
     "dependencies": {
-        "spessasynth_core": "^4.4.14"
+        "spessasynth_core": "^4.4.16"
     },
     "devDependencies": {
         "@eslint/js": "^10.0.1",
         "@fontsource/ibm-plex-mono": "5.3.0",
-        "@fontsource/ibm-plex-sans": "5.3.0",
-        "@fontsource/ibm-plex-serif": "5.3.0",
+        "@fontsource/tinos": "5.3.0",
         "@types/node": "^26.6.6",
         "esbuild": "^0.28.2",
         "eslint": "^10.15.0",

@@ -187,13 +187,14 @@ export interface Group {
     clickChannel?: number | null;
     rf64?: boolean;
     /**
-     * Byte level changes to the written bank (reader rule groups).
+     * Byte level changes to the written bank (reader rule groups). `ids` are the ids of the tests in the bank, which
+     * `--only` can limit.
      */
-    patch?(riff: RIFFFile): void;
+    patch?(riff: RIFFFile, ids: ReadonlySet<string>): void;
     /**
      * Whether a reader loads the bank. Default "load". A rejected bank has no reference.
      */
-    expect?: "load" | "reject" | "reject-should";
+    expect?: "load" | "reject";
     /**
      * Checks on the bank as core loads it, for a reader rule that does not show in the sound (a name, for example).
      * Each string it returns is a problem.

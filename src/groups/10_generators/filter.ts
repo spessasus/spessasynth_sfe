@@ -288,8 +288,6 @@ export const GEN_16 = defineTest({
     id: "GEN-16",
     title: "No lower clamp of the cutoff before the excursions",
     section: "8.1.2",
-    coreFinding:
-        "Core 4.4.14 still clamps `initialFilterFc` plus its modulators to 1500 before the excursions and plays 622 Hz.",
     description:
         "The `noise` unfiltered. Then `initialFilterFc` 500 with a `modEnvToFilterFc` of 6000 and the Modulation Envelope held at its peak (its defaults). Then a plain lowpass at 6500 (349 Hz) for comparison.",
     pass: "The second and third notes sound the same, a lowpass at 349 Hz: 500 and 6000 are summed with no clamp in between. Clamping 500 to 1500 before the envelope adds 6000 would give 7500 (622 Hz).",
@@ -332,8 +330,6 @@ export const GEN_17 = defineTest({
     id: "GEN-17",
     title: "No upper clamp of the cutoff before the excursions",
     section: "8.1.2",
-    coreFinding:
-        "Core 4.4.14 still clamps `initialFilterFc` plus its modulators to 13500 before the excursions and plays 622 Hz.",
     description:
         "The `noise` unfiltered. Then `initialFilterFc` 13500 with a constant modulator that adds 5000, and a held `modEnvToFilterFc` of -6000. Then a plain lowpass at 12500 (about 11.2 kHz).",
     pass: "The second and third notes sound the same, a lowpass at about 11.2 kHz: 18500 is not clamped to 13500 before the envelope takes 6000 away. With that clamp the cutoff would be 7500 (622 Hz).",

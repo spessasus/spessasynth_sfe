@@ -1,39 +1,8 @@
 import { GeneratorTypes as G } from "spessasynth_core";
-import { centsFrom440, envelopeDb, frequency } from "../../framework/measure";
+import { envelopeDb } from "../../framework/measure";
 import { hzToAbsoluteCents } from "../../framework/spec_math";
-import { defineTest, type Group, type TestRender } from "../../framework/types";
+import { defineTest, type Group } from "../../framework/types";
 import { readerGroup } from "./common";
-
-const CON_16 = defineTest({
-    id: "CON-16",
-    title: "A compressed sample next to a PCM one",
-    section: "6.2",
-    description:
-        "The `vorbis` sample (the `tail` sample compressed as Ogg Vorbis: the looped 440 Hz with 880 Hz after the loop end, its loop given in decoded points) and the PCM `sine` in one file, each for 1.8 s.",
-    pass: "Both play 440 Hz for the whole note at the same level, also around the first wrap of the loop at 1.05 s: the loop points of the compressed sample are decoded points from its start. A loop read in bytes, or from `dwStart`, reaches the 880 Hz.",
-    length: 4,
-    bank: (b) => [
-        b.preset({ name: "vorbis", zones: [{ sample: b.sample("vorbis") }] }),
-        b.reference()
-    ],
-    midi: (m, presets) => m.steps(presets, { length: 1.8, spacing: 2 }),
-    verify: (r: TestRender) => {
-        for (const [i, name] of ["vorbis", "PCM"].entries())
-            // 0.98 s spans the first wrap of the loop, at 1.05 s
-            for (const t of [0.2, 0.98, 1.6])
-                r.cents(
-                    `${name} at ${t} s, in cents`,
-                    centsFrom440(frequency(r.at(i * 2 + t, i * 2 + t + 0.15))),
-                    0
-                );
-        const vorbis = envelopeDb(r.at(0.2, 1.7), 0.05);
-        const pcm = envelopeDb(r.at(2.2, 3.7), 0.05);
-        let worst = 0;
-        for (let i = 0; i < Math.min(vorbis.length, pcm.length); i++)
-            worst = Math.max(worst, Math.abs(vorbis[i] - pcm[i]));
-        r.near("the levels, largest difference in dB", worst, 0, 0.5);
-    }
-});
 
 /**
  * The CON-17 pairs: a stored value outside the enumeration, and the default it must play as.
@@ -137,17 +106,9 @@ const CON_17 = defineTest({
 });
 
 /**
- * A compressed sample, and stored enumerations out of range.
+ * Stored enumerations out of range.
  */
 export const PLAYBACK_GROUPS: Group[] = [
-    readerGroup({
-        number: 89,
-        slug: "vorbis",
-        title: "A compressed sample",
-        sections: "6.2",
-        intro: "A bank with an Ogg Vorbis sample and a PCM one.",
-        test: CON_16
-    }),
     readerGroup({
         number: 90,
         slug: "enums",

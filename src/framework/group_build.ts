@@ -7,6 +7,7 @@ import { addClick, DEFAULT_CLICK_CHANNEL, playClick } from "./click";
 import { encodeFLAC } from "./flac";
 import {
     layoutTests,
+    SYSEX_ASSUMED,
     TEST_OFFSET,
     Timeline,
     writeGroupMIDI
@@ -29,6 +30,8 @@ function buildBank(group: Group) {
     bank.soundBankInfo.name = groupBaseName(group);
     // A fixed date, so the same code writes the same bank every time
     bank.soundBankInfo.creationDate = new Date("2026-01-01T00:00:00Z");
+    // Not ASCII, so the writer checks see that the text is UTF-8
+    bank.soundBankInfo.comment = "SFe 4.0 compliance test – ♪";
     // Keep the order the tests made, which the preset selection groups rely on
     bank.flush(false);
     return { bank, handles };
@@ -77,7 +80,7 @@ export async function buildGroup(group: Group, report: Report, dist: string) {
         report.error(`${base}: writer check: ${problem}`);
     if (group.patch) {
         const riff = RIFFFile.parse(bytes);
-        group.patch(riff);
+        group.patch(riff, new Set(group.tests.map((t) => t.id)));
         bytes = riff.write();
     }
 
@@ -86,6 +89,16 @@ export async function buildGroup(group: Group, report: Report, dist: string) {
         buildTimeline(group, l.test, handles[i])
     );
     const results = built.map((b) => b.result);
+    for (const [i, b] of built.entries())
+        if (
+            b.timeline.sendsSysEx !==
+            layout[i].test.pass.endsWith(SYSEX_ASSUMED)
+        )
+            report.error(
+                b.timeline.sendsSysEx
+                    ? `${layout[i].test.id}: it sends System Exclusive messages, so its pass text must end with SYSEX_ASSUMED`
+                    : `${layout[i].test.id}: it sends no System Exclusive messages, so its pass text must not end with SYSEX_ASSUMED`
+            );
     const midi = writeGroupMIDI(
         group,
         built.map((b, i) => ({ layout: layout[i], timeline: b.timeline }))

@@ -1,4 +1,8 @@
-import { MODE_MESSAGES, type Timeline } from "../../framework/midi_writer";
+import {
+    MODE_MESSAGES,
+    SYSEX_ASSUMED,
+    type Timeline
+} from "../../framework/midi_writer";
 import { defineTest } from "../../framework/types";
 import {
     DEFAULT_TEST_NOTE_COUNT,
@@ -88,7 +92,7 @@ export const MID_03 = defineTest({
     section: "11.1",
     description:
         "For each of the eight messages of spec section 11.1: every controller, CC 33 to 63, the pitch wheel, both pressures and RPN 0 and 5 are moved, the message is sent, and every test note of MID-01 and MID-02 plays.",
-    pass: "After each message every test note plays 440 Hz: each message puts every source back to its default.",
+    pass: `After each message every test note plays 440 Hz: each message puts every source back to its default. ${SYSEX_ASSUMED}`,
     length: 1 + RESETS.length * RESET_SECONDS,
     bank: (b) => defaultTestNotes(testPresets(b)),
     midi: (m, entries) => {
@@ -113,7 +117,7 @@ export const MID_04 = defineTest({
     section: "11.1",
     description:
         "CC 74 moved to 80, then GS System Mode Set with `m` = 0, and the CC 74 test note. The same with `m` = 1. Then CC 74 to 80 again and the message with `m` = 2, and the test note.",
-    pass: "After `m` = 0 and `m` = 1 the test note plays 440 Hz: both reset. After `m` = 2 it plays 813 cents up (CC 74 at 80): that message is ignored.",
+    pass: `After \`m\` = 0 and \`m\` = 1 the test note plays 440 Hz: both reset. After \`m\` = 2 it plays 813 cents up (CC 74 at 80): that message is ignored. ${SYSEX_ASSUMED}`,
     length: 3,
     bank: (b) => testPresets(b).cc.get(74)!,
     midi: (m, preset) => {
@@ -132,75 +136,6 @@ export const MID_04 = defineTest({
             testNotePitch(r, 2.4),
             ccCents(74, 80)
         );
-    }
-});
-
-const GS_DEVICES = [0x10, 0x11, 0x7f];
-const UNIVERSAL_DEVICES = [0x7f, 0x00, 0x10];
-const XG_DEVICES = [0, 1, 15];
-
-export const MID_05 = defineTest({
-    id: "MID-05",
-    title: "Any device id",
-    section: "11",
-    description:
-        "Three times each: CC 74 moved to 80 and a GS Reset with the device id 0x10, 0x11 and 0x7F, then the CC 74 test note. CC 74 moved to 80 and GM1 System On with the device id 0x7F, 0x00 and 0x10, then the CC 74 test note. GS PART LEVEL of channel 1 at 50 with the device id 0x10, 0x11 and 0x7F, then the CC 7 test note. XG VOLUME of part 0 at 50 with the device number 0, 1 and 15, then the CC 7 test note. A GS Reset with the usual id comes before each of the last two.",
-    pass: "Every message is received: the CC 74 test note plays 440 Hz after each GS Reset and each GM1 System On, and the CC 7 test note plays 2529 cents down (CC 7 at 50) after each part parameter.",
-    length: 13,
-    bank: (b) => {
-        const set = testPresets(b);
-        return { cc74: set.cc.get(74)!, cc7: set.cc.get(7)! };
-    },
-    midi: (m, p) => {
-        for (const [i, device] of GS_DEVICES.entries()) {
-            m.cc(i, 0, 74, 80);
-            m.gsReset(i + 0.1, device);
-            testNote(m, i + 0.4, p.cc74);
-        }
-        for (const [i, device] of UNIVERSAL_DEVICES.entries()) {
-            const t = 4 + i;
-            m.cc(t, 0, 74, 80);
-            m.sysex(t + 0.1, [0xf0, 0x7e, device, 0x09, 0x01, 0xf7]);
-            testNote(m, t + 0.4, p.cc74);
-        }
-        for (const [i, device] of GS_DEVICES.entries()) {
-            const t = 7 + i;
-            m.gsReset(t);
-            m.gs(t + 0.2, [0x40, 0x11, 0x19], [50], device);
-            testNote(m, t + 0.4, p.cc7);
-        }
-        for (const [i, device] of XG_DEVICES.entries()) {
-            const t = 10 + i;
-            m.gsReset(t);
-            m.xg(t + 0.2, [0x08, 0x00, 0x0b], [50], device);
-            testNote(m, t + 0.4, p.cc7);
-        }
-    },
-    verify: (r) => {
-        for (const [i, device] of GS_DEVICES.entries())
-            r.cents(
-                `GS Reset, device 0x${device.toString(16)}, in cents`,
-                testNotePitch(r, i + 0.4),
-                0
-            );
-        for (const [i, device] of UNIVERSAL_DEVICES.entries())
-            r.cents(
-                `GM1 System On, device 0x${device.toString(16)}, in cents`,
-                testNotePitch(r, 4 + i + 0.4),
-                0
-            );
-        for (const [i, device] of GS_DEVICES.entries())
-            r.cents(
-                `GS PART LEVEL, device 0x${device.toString(16)}, in cents`,
-                testNotePitch(r, 7 + i + 0.4),
-                ccCents(7, 50)
-            );
-        for (const [i, device] of XG_DEVICES.entries())
-            r.cents(
-                `XG VOLUME, device number ${device}, in cents`,
-                testNotePitch(r, 10 + i + 0.4),
-                ccCents(7, 50)
-            );
     }
 });
 

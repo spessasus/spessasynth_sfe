@@ -1,6 +1,10 @@
 import { GeneratorTypes as G } from "spessasynth_core";
 import type { BankBuilder } from "../../framework/bank_builder";
-import { gsPart, type Timeline } from "../../framework/midi_writer";
+import {
+    gsPart,
+    SYSEX_ASSUMED,
+    type Timeline
+} from "../../framework/midi_writer";
 import {
     defineTest,
     type PresetRef,
@@ -204,7 +208,7 @@ export const MID_17 = defineTest({
     section: "11.6.2",
     description:
         "Each GS part parameter of spec section 11.6.2 for channel 1, then the channel message it stands for, each after a GS Reset of its own and followed by a note on a test preset. TONE NUMBER and TONE MAP NUMBER select presets that only their bank values reach. USE FOR RHYTHM PART belongs to the preset selection group.",
-    pass: "The two notes of each pair have the same pitch: each parameter does exactly what its channel message does.",
+    pass: `The two notes of each pair have the same pitch: each parameter does exactly what its channel message does. ${SYSEX_ASSUMED}`,
     length: GS_PAIRS.length,
     bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
     midi: (m, p) => playPairs(m, GS_PAIRS, p.set),
@@ -219,7 +223,7 @@ export const MID_18 = defineTest({
     section: "11.6.2",
     description:
         "For each of the 16 parts: a GS Reset, GS PART LEVEL at 50 for the part, and a note on the channel that part names, with the CC 7 test preset (on channel 10 the drum preset, which shows CC 7 as well). Part 0 is channel 10, parts 1 to 9 are channels 1 to 9, and parts A to F are channels 11 to 16.",
-    pass: "Every note plays 2529 cents down (CC 7 at 50): the parameter reached the channel its part number names.",
+    pass: `Every note plays 2529 cents down (CC 7 at 50): the parameter reached the channel its part number names. ${SYSEX_ASSUMED}`,
     length: CHANNELS.length * 0.5,
     channels: CHANNELS,
     bank: (b) => ({
@@ -330,7 +334,7 @@ export const MID_19 = defineTest({
     section: "11.6.3",
     description:
         "Each XG part parameter of spec section 11.6.3, on parts 0 to 15 in turn (part 9 is skipped, channel 10 being a drum channel), then the channel message it stands for on the same channel, each after a GS Reset of its own and followed by a note on a test preset. PART MODE belongs to the preset selection group.",
-    pass: "The two notes of each pair have the same pitch: each parameter does exactly what its channel message does, and part `pp` is channel `pp + 1`.",
+    pass: `The two notes of each pair have the same pitch: each parameter does exactly what its channel message does, and part \`pp\` is channel \`pp + 1\`. ${SYSEX_ASSUMED}`,
     length: XG_PAIRS.length,
     channels: CHANNELS,
     bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
@@ -357,7 +361,7 @@ export const MID_20 = defineTest({
     section: "11.6.2, 11.6.3",
     description:
         "GS MOD LFO1 PITCH DEPTH at 1, 10 and 127 and XG MW LFO PMOD DEPTH at 40 and 100, each read by the Modulation Depth Range test note. GS BEND PITCH CONTROL at 60, 64, 88 and 100, read by the Pitch Wheel Sensitivity test note.",
-    pass: "The GS depths set RPN 5 to 6, 64 and 813 (`round(6.4 * value)`), and both XG depths to 256 (the value stops at 40). The bends are 0, 0, 24 and 24 semitones: `value - 64`, from 0 to 24.",
+    pass: `The GS depths set RPN 5 to 6, 64 and 813 (\`round(6.4 * value)\`), and both XG depths to 256 (the value stops at 40). The bends are 0, 0, 24 and 24 semitones: \`value - 64\`, from 0 to 24. ${SYSEX_ASSUMED}`,
     length: 9,
     bank: (b) => testPresets(b),
     midi: (m, set) => {
@@ -418,7 +422,7 @@ export const MID_21 = defineTest({
     section: "11",
     description:
         "After GM1 System On: CC 0 at 6 with a Program Change to 110 (only bank 6 has the preset 200 cents up, bank 0 has it 100 cents up), and CC 32 at 3 with a Program Change to 111 (bank LSB 3 has it 250 cents up, bank 0 has it 50 cents up). The NRPN for CC 74 with 100, then the CC 74 test note. GS PART LEVEL and XG VOLUME at 50, then the CC 7 test note. Then RPN 0 at 4 semitones and the sensitivity test note, and a GS Reset, after which CC 0 at 6 with Program Change 110 again.",
-    pass: "In GM both bank selects, the NRPN and both part parameters are ignored: 100 and 50 cents up, 440 Hz and 440 Hz. The RPN works (100 cents up), and the GS Reset works: afterwards the bank select is used again (200 cents up).",
+    pass: `In GM both bank selects, the NRPN and both part parameters are ignored: 100 and 50 cents up, 440 Hz and 440 Hz. The RPN works (100 cents up), and the GS Reset works: afterwards the bank select is used again (200 cents up). ${SYSEX_ASSUMED}`,
     length: 9,
     bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
     midi: (m, p) => {

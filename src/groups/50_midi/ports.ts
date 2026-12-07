@@ -1,3 +1,4 @@
+import { SYSEX_ASSUMED } from "../../framework/midi_writer";
 import { defineTest } from "../../framework/types";
 import {
     ccCents,
@@ -12,7 +13,7 @@ export const MID_23 = defineTest({
     section: "11.6.2, 11.6.3",
     description:
         "A MIDI file with two ports, channels 17 to 32 on the second. GS PART LEVEL at 50 with the address `50 11 19` (part 1 of the second group), then the CC 7 test note on channel 17 and on channel 1. After a GS Reset, XG VOLUME at 50 for part 16, then the CC 7 test note on channel 17 and on channel 1. After a GS Reset, key 70 on channel 26, channel 10 of the second group, which holds the keyed drum preset.",
-    pass: "Channel 17 plays 2529 cents down (CC 7 at 50) both times and channel 1 stays at 440 Hz: the address `50` and the XG parts 16 to 31 reach the second group. Key 70 on channel 26 plays the drum preset, 50 cents up: channel 10 of every group of 16 channels is a drum channel after a reset.",
+    pass: `Channel 17 plays 2529 cents down (CC 7 at 50) both times and channel 1 stays at 440 Hz: the address \`50\` and the XG parts 16 to 31 reach the second group. Key 70 on channel 26 plays the drum preset, 50 cents up: channel 10 of every group of 16 channels is a drum channel after a reset. ${SYSEX_ASSUMED}`,
     length: 3,
     channels: [0, 16, 25],
     bank: (b) => ({

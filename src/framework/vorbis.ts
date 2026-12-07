@@ -3,7 +3,7 @@ import { SAMPLE_RATE, sampleData } from "./samples";
 
 /**
  * Encodes mono audio as an Ogg Vorbis file. A fixed serial number keeps the output the same in every build.
- * It has the shape of a `compressionFunction` for `BasicSoundBank.setSampleFormat`.
+ * The result is a whole Ogg file for `BasicSample.setRawData`.
  */
 export async function encodeVorbis(
     audioData: Float32Array,
