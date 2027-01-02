@@ -15,7 +15,7 @@
 
 > **Status**
 >
-> This is draft 3 of SFe 4.0. It is not final and is subject to change. It is published for review by implementers, and
+> This is draft 4 of SFe 4.0. It is not final and is subject to change. It is published for review by implementers, and
 > feedback is welcome in the [issue tracker](https://github.com/spessasus/spessasynth_sfe/issues).
 >
 > A bank created for this draft may be played differently under a later version of this document, and nothing within the
@@ -36,26 +36,72 @@ extends a part of SoundFont 2 identifies that part.
 Drafts 1 and 2 were first published as release candidates. They were renamed to drafts on 2026-12-03, because the
 format was not ready for a final version.
 
+**Draft 4 (2027-01-02)**
+
+_Files created for draft 3 remain valid, with the exception of samples in rare containers that section 6.3 no longer
+defines (see below), but their modulators are played slightly differently. The curves A and B of section 7.3 should be
+created again._
+
+- Modulator sources are scaled as specified by SoundFont 2. The highest value of a source outputs 127/128 (7-bit) or
+  16383/16384 (14-bit) and no longer exactly 1 (section 7.2). The `x` values that a custom curve reads have changed
+  accordingly (sections 5.4 and 7.2.1), and with them the `x` values of the curves A and B (section 7.3).
+- The output of a built-in bipolar source is no longer defined by a formula of this document. SoundFont 2 applies, and
+  only the center is specified (section 7.2).
+- The No Controller source is no longer described for the built-in source types. SoundFont 2 applies.
+- The controllers 33 to 63 are no longer modulator sources, as specified by SoundFont 2 (section 7.4).
+- A modulator with `overridingRootKey`, `exclusiveClass` or `sampleModes` as its destination must be ignored, as
+  specified by SoundFont 2. Draft 3 only recommended this (sections 7.1 and 7.4).
+- `scaleTuning` is read once, when the voice starts, and no longer follows its modulators during the note (section 7.1).
+- The non-registered parameters of SoundFont 2 are no longer described. SoundFont 2 section 9.6 applies to them, and
+  they are no longer optional. In GM, they are ignored, as every other non-registered parameter (section 11).
+- In GM, the GS and XG System Exclusive messages of section 11 are no longer ignored. GM ignores only CC 0, CC 32 and
+  the non-registered parameters (sections 11, 11.2.2 and 11.6).
+- GS Exit sets the mode to GS and no longer to GM (section 11.1).
+- In GM and GS, a part mode message selects program 0 even if it repeats a value, and the bank LSB remains unchanged.
+  The part mode value is no longer stored (section 11.6).
+- The data entry LSB has no effect on the non-registered parameters that set a controller (section 11.4).
+- Reset All Controllers also retains the values set through non-registered parameters (section 11.5).
+- A sample may also be stored as a FLAC stream (section 6.3, and the reasons in section 10.10).
+- Section 6.3 defines which containers a synthesizer must decode and a writer stores. The sample data points of any
+  other container are not defined. Unlike in draft 3, this includes damaged streams, Ogg Vorbis streams with floor type
+  0, streams followed by other bytes, and WAV files whose `nBlockAlign` does not match the format.
+- The sample rate in a container may differ from `dwSampleRate` if the sample is retuned (section 6.3).
+- The reasons for the pan amount have been removed, because the amount of 500 is the amount of SoundFont 2 in another
+  form. The later parts of section 10 have been renumbered.
+- The names of presets, instruments, samples and curves are UTF-8 text of at most 40 bytes and no longer ASCII (sections
+  5.4 to 5.6, 9.1 and 9.2).
+- If bit 15 of an unknown generator is set, a reader ignores the entire zone and not only the generator (sections 5.1
+  and 7.1, and the reasons in section 10.13). A writer must not set this bit for a generator of version 4.0.
+- The messages that set the mode, the non-registered parameters that set a controller and the System Exclusive messages
+  are recommended and no longer required (sections 11, 11.1, 11.4 and 11.6).
+- CC 98 or CC 99 deselects the registered parameter, also in a synthesizer that does not support the non-registered
+  parameter (section 11.4).
+- Section 9 describes a second conversion, which retains the default modulators of SoundFont 2, and no longer recommends
+  one of the two modes for playing SoundFont 2 files (sections 9.1 to 9.3). It also describes how a ROM sample of a
+  SoundFont 2 file is played and converted (section 9.2).
+- The program, the banks and the drum flags of a system reset also apply when a synthesizer starts (sections 11.1 and
+  11.2.2).
+
 **Draft 3 (2026-12-08)**
 
 _Files created for drafts 1 and 2 are not compatible with this revision._
 
 - The specification was rewritten in a more formal and technical style.
 - The form type is `SFe4`. Drafts 1 and 2 used `sfen`, and files created for them are not SFe files (sections 4.1 and
-  5.1, and the reasons in section 10.12).
+  5.1, and the reasons in section 10.11).
 - A reader must reject an SFe file whose `ifil` `wMajor` is not 4 (section 5.1). The rule about the form type of `RIFS`
   files has been removed (section 3.1).
 - The file extension should be `.sf4` (section 4.1).
 - Every sample is stored in a container, a WAV file or an Ogg Vorbis stream. Section 6.3 also specifies how samples in
   containers and formats that this document does not define are read, and how a writer stores them. `sm24` and ROM
-  samples have been removed (sections 4.2, 6.2 and 6.3, and the reasons in section 10.11).
+  samples have been removed (sections 4.2, 6.2 and 6.3, and the reasons in section 10.10).
 - The start and the end in a sample header are byte offsets for every sample, and the loop points are counted from the
   start of the sample (section 6.2).
 - A sample that cannot be played is silent, and the file remains valid. This includes a sample with more than one
   channel, of which draft 2 played the first channel (section 6.3). Section 6.3 also specifies the voices and the
   exclusive class of a sample that is played as silence.
 - The length of every sample is stored in `xdta` (section 5.5). Section 6.3 specifies how the length applies to the
-  decoded sample data points, and section 10.11 gives the reasons.
+  decoded sample data points, and section 10.10 gives the reasons.
 - The stored length, and no longer the granule position of the last page, ends an Ogg Vorbis sample. Section 6.3 also
   specifies which Ogg Vorbis streams a writer stores and how a reader treats other streams.
 - The SoundFont 2 limits for samples do not apply (section 6.2).
@@ -77,7 +123,7 @@ _Files created for drafts 1 and 2 are not compatible with this revision._
 **Draft 2 (2026-11-29)**
 
 - `initialFilterFc` plus its modulators is no longer limited to the range from 1500 to 13500 before the LFO and envelope
-  excursions. Only the final cutoff is limited (sections 7.1 and 8.1.2, and the reasons in section 10.10).
+  excursions. Only the final cutoff is limited (sections 7.1 and 8.1.2, and the reasons in section 10.9).
 - The preset that replaces a missing melodic preset is selected in a new order in XG and GM2 (section 11.2.3). This was
   changed on 2026-12-01, after draft 2 was published.
 
@@ -104,7 +150,8 @@ plays one. "Must" marks a requirement on a reader, a writer or a synthesizer. "S
 
 Where this document says that something is not defined, or leaves it to the synthesizer, it sets no requirement for it.
 The result may differ between synthesizers and between versions of one synthesizer, and a bank or a MIDI file should
-not rely on it. Everything else in the file must still behave as defined.
+not rely on it. A later version of this document may define it. Everything else in the file must still behave as
+defined.
 
 ### 2.2 SFe Objectives
 
@@ -162,7 +209,7 @@ This section replaces SoundFont 2 section 4.1.
              )
 ```
 
-The RIFF chunk of an SFe file has the form type `SFe4` instead of `sfbk` (section 10.12). The purpose of the different
+The RIFF chunk of an SFe file has the form type `SFe4` instead of `sfbk` (section 10.11). The purpose of the different
 form type is to ensure that a SoundFont 2 reader rejects the file rather than playing it incorrectly.
 
 The file extension should be `.sf4`. A reader must identify a file by its contents and not by its extension.
@@ -262,7 +309,8 @@ containers and sub-chunks of the INFO-list chunk. New sub-chunks only ever appea
 SoundFont 2 section 10.2. If the `wMinor` of a file is greater than the highest `wMinor` known to a reader, the reader
 must load the file and ignore everything that is unknown to it, as specified by SoundFont 2: the generators, the source
 types and the sub-chunks of the INFO-list chunk, and every modulator that uses a transform type, a source or a
-destination that is unknown to the reader (section 7.4). An ignored modulator does not supersede any other modulator.
+destination that is unknown to the reader (section 7.4). An ignored modulator does not supersede any other modulator. If
+the required flag of an unknown generator is set, the reader must also ignore the zone of the generator (section 7.1).
 Section 6.3 specifies how a reader handles a sample whose container is of a type or format that this document does not
 define. Unknown chunks in any other location follow the rules of SoundFont 2.
 
@@ -319,16 +367,16 @@ struct sfCurve
 Curves are numbered from 0 in the order in which they are stored. A curve may be stored even if no modulator uses it,
 and a reader must keep it.
 
-The ASCII character field `achCurveName` contains the name of the curve, terminated by a zero valued byte unless it
-fills all 40 bytes. Curve names need not be unique and may be empty.
+The character field `achCurveName` contains the name of the curve in UTF-8 (section 5.6), terminated by a zero valued
+byte unless it fills all 40 bytes. Curve names need not be unique and may be empty.
 
 The WORD `wPointCount` must be at least 2. The `x` values range from 0 to 16384 and must never decrease from one
 point to the next. The `y` values range from 0 to 16384.
 
-Because a source value `x` reaches 16384 at full scale (section 7.2), an `x` of 16384 is the end of the range. A point
-at this position allows a curve to be defined up to exactly 1. For example, the points (0, 0) and (16384, 16384) define
-the linear curve, in which a source value `x` outputs `x / 16384`. The reversed direction also reaches 16384 (section
-7.2.1), because a source value of 0 becomes 16384.
+An `x` of 16384 is the end of the range. For example, the points (0, 0) and (16384, 16384) define the linear curve, in
+which a source value `x` outputs `x / 16384`. The highest value of a 7-bit source is an `x` of 16256 (section 7.2.1).
+Thus a curve that outputs exactly 1 at this value has a `y` of 16384 at an `x` of 16256. If the direction is negative, a
+source reaches an `x` of 16384 at its lowest value, because a source value of 0 becomes 16384.
 
 If a curve does not comply with these rules, the curve is invalid, but it retains its number. If a modulator refers to
 an invalid curve, or to a curve number greater than or equal to `dwCurveCount`, the modulator must be ignored.
@@ -347,7 +395,7 @@ SFe retains its sub-chunks, uses records of 16 bytes in its `pmod` and `imod` su
 sample addresses and the length of each sample (section 6.3). A reader must read the `xdta-list` chunk. The `xdta-list`
 chunk extends the following SoundFont 2 limits:
 
-- Names of presets, instruments and samples may be up to 40 characters in length.
+- Names of presets, instruments and samples may be up to 40 bytes in length (section 5.6).
 - The bag indices of the preset and instrument headers, the generator and modulator indices of the bags, and
   `wSampleLink` are 32 bits wide.
 - The sample addresses `dwStart` and `dwEnd` are 64 bits wide.
@@ -362,25 +410,26 @@ The chunk must contain nine sub-chunks in the following order, each with the sam
 and `imod` contain one record for each modulator whose extended flag is set, plus the terminal record (section 5.5.1),
 and `pgen` and `igen` contain only the terminal record:
 
-| Sub-chunk | Fields used                                                                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `phdr`    | `achPresetName`: characters 21 to 40 of the name. `wPresetBagNdx`: the top 16 bits.                                                                                                        |
-| `pbag`    | `wGenNdx` and `wModNdx`: the top 16 bits.                                                                                                                                                  |
-| `pmod`    | The extended modulator records (below).                                                                                                                                                    |
-| `pgen`    | Only the terminal record.                                                                                                                                                                  |
-| `inst`    | `achInstName`: characters 21 to 40 of the name. `wInstBagNdx`: the top 16 bits.                                                                                                            |
-| `ibag`    | `wInstGenNdx` and `wInstModNdx`: the top 16 bits.                                                                                                                                          |
-| `imod`    | The extended modulator records (below).                                                                                                                                                    |
-| `igen`    | Only the terminal record.                                                                                                                                                                  |
-| `shdr`    | `achSampleName`: characters 21 to 40 of the name. `wSampleLink`: the top 16 bits. `dwStart` and `dwEnd`: the top 32 bits. `dwSampleRate`: the length of the sample, in sample data points. |
+| Sub-chunk | Fields used                                                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `phdr`    | `achPresetName`: bytes 21 to 40 of the name. `wPresetBagNdx`: the top 16 bits.                                                                                                        |
+| `pbag`    | `wGenNdx` and `wModNdx`: the top 16 bits.                                                                                                                                             |
+| `pmod`    | The extended modulator records (below).                                                                                                                                               |
+| `pgen`    | Only the terminal record.                                                                                                                                                             |
+| `inst`    | `achInstName`: bytes 21 to 40 of the name. `wInstBagNdx`: the top 16 bits.                                                                                                            |
+| `ibag`    | `wInstGenNdx` and `wInstModNdx`: the top 16 bits.                                                                                                                                     |
+| `imod`    | The extended modulator records (below).                                                                                                                                               |
+| `igen`    | Only the terminal record.                                                                                                                                                             |
+| `shdr`    | `achSampleName`: bytes 21 to 40 of the name. `wSampleLink`: the top 16 bits. `dwStart` and `dwEnd`: the top 32 bits. `dwSampleRate`: the length of the sample, in sample data points. |
 
 All other fields must be written as 0, and a reader must ignore them. In the terminal record of `shdr`, every field of
 `xdta` must be written as 0, and a reader must ignore these fields. A name continues in `xdta` only if it is longer than
-20 characters. A reader uses the `pdta` half of the name up to its first zero byte, or all 20 characters if it contains
-no zero byte. Only in the second case, the reader appends the `xdta` half, up to its first zero byte, or all 20
-characters if it contains no zero byte. If the `pdta` half contains a zero byte, the name ends there, and the `xdta`
-half is ignored. An index is `(top << 16) | bottom`, with the bottom 16 bits in `pdta`, and a sample address is
-`(top << 32) | bottom`, with the bottom 32 bits in `pdta`.
+20 bytes. A reader uses the `pdta` half of the name up to its first zero byte, or all 20 bytes if it contains no zero
+byte. Only in the second case, the reader appends the `xdta` half, up to its first zero byte, or all 20 bytes if it
+contains no zero byte. If the `pdta` half contains a zero byte, the name ends there, and the `xdta` half is ignored. The
+two halves must be joined before the name is decoded, because a UTF-8 character may be divided between them. An index is
+`(top << 16) | bottom`, with the bottom 16 bits in `pdta`, and a sample address is `(top << 32) | bottom`, with the
+bottom 32 bits in `pdta`.
 
 Every rule of SoundFont 2 about these indices applies to the combined index. This includes the checks of the terminal
 records against the sizes of the bag, generator and modulator sub-chunks. Thus a reader must not check the 16-bit values
@@ -426,7 +475,7 @@ the records cannot be matched, and every modulator of that sub-chunk whose exten
 
 ### 5.6 The Text Sub-chunks
 
-This section extends SoundFont 2 sections 5.2, 5.3 and 5.6 to 5.11.
+This section extends SoundFont 2 sections 5.2, 5.3, 5.6 to 5.11, 7.2, 7.6 and 7.10.
 
 The sub-chunks `isng`, `INAM`, `ICRD`, `IENG`, `IPRD`, `ICOP`, `ICMT` and `ISFT` contain UTF-8 text of any length,
 whereas SoundFont 2 specifies ASCII and limits the length. A writer must terminate the text with one or two zero bytes,
@@ -439,7 +488,10 @@ The `ICRD` sub-chunk contains the date on which the bank was created. A writer m
 or `YYYY-MM-DDThh:mm:ssZ` with the time in UTC. A reader must interpret any other value as an unknown date. If the date
 is not known, a writer must omit the `ICRD` sub-chunk and must not write the current date in its place.
 
-The names of presets, instruments, samples and curves are expressed in ASCII. Other characters in names are not defined.
+The names of presets, instruments, samples and curves are also UTF-8 text, whereas SoundFont 2 specifies ASCII. A name
+has at most 40 bytes, and a character outside ASCII has more than one byte. If a name is longer, a writer must truncate
+it, and must not truncate it within a character. Bytes of a name that are not valid UTF-8 should be displayed as
+replacement characters (U+FFFD), and the file remains valid.
 
 ## 6. The pdta-list Chunk
 
@@ -496,12 +548,27 @@ sample.
 This section replaces SoundFont 2 sections 6.1 to 6.3.
 
 Every sample of an SFe file is stored in a container within the smpl sub-chunk. A container is a complete audio file.
-SFe 4.0 defines two types of container, the WAV file and the Ogg Vorbis stream. The first four bytes of a WAV file are
-`RIFF`, and the first four bytes of an Ogg Vorbis stream are `OggS`. An Ogg stream in another format, such as Opus, or a
-RIFF file with a form type other than `WAVE`, is a container of another type.
+SFe 4.0 defines three types of container, the WAV file, the FLAC stream and the Ogg Vorbis stream. The first four bytes
+of a WAV file are `RIFF`, the first four bytes of a FLAC stream are `fLaC`, and the first four bytes of an Ogg Vorbis
+stream are `OggS`. An Ogg stream in another format, such as Opus or FLAC, or a RIFF file with a form type other than
+`WAVE`, is a container of another type.
+
+A container is termed a defined container if all of the following apply:
+
+- The container is a WAV file or a FLAC stream in one of the formats listed below, or an Ogg Vorbis stream.
+- The number of channels in the container is 1.
+- A WAV file contains a `fmt ` chunk and a `data` chunk, and its `nBlockAlign` is `wBitsPerSample` divided by 8.
+- An Ogg Vorbis container consists of one complete and valid stream and no other bytes. The stream is a single logical
+  stream, not a chained or multiplexed stream, and its first sample data point has the granule position 0. The stream
+  does not use floor type 0, which some decoders do not support.
+- A FLAC container consists of one complete stream that is valid as specified by RFC 9639 and uses no value that RFC
+  9639 reserves, and no other bytes. Every frame has the bit depth, the number of channels and the sample rate of the
+  streaminfo metadata block. The number of sample data points and the MD5 checksum in this block are correct, or 0,
+  which indicates that the value is not known.
 
 The following rules apply when a sample is read and played:
 
+- A synthesizer must decode every defined container.
 - A reader must accept a container at any offset within the smpl sub-chunk. Several sample headers may refer to the same
   container. Bytes that no sample header refers to are ignored.
 - If the container of a sample has a number of channels other than 1, the sample is played as silence.
@@ -515,12 +582,9 @@ The following rules apply when a sample is read and played:
 - A reader must discard the decoded sample data points beyond the length. If fewer sample data points are decoded than
   the length, the missing sample data points are interpreted as 0.
 - The 46 zero valued sample data points specified by SoundFont 2 are not necessary.
-- If an Ogg Vorbis stream is chained or multiplexed, or its first sample data point does not have the granule position
-  0, the decoded sample data points are not defined.
 - Decoded values less than -1 or greater than 1 must be kept, and NaN and infinity are interpreted as 0.
-- A reader may decode a container of any other type, or a WAV file in a format that is not listed in the table below.
-  The sample data points decoded from such a container are not defined, and the other rules for reading and playing a
-  sample apply to the container.
+- A reader may decode a container that is not a defined container, or a part of it. The sample data points decoded from
+  such a container are not defined, and the other rules for reading and playing a sample apply to the container.
 - If a reader does not decode such a container, or if the container of a sample cannot be decoded or does not lie within
   the smpl sub-chunk, the sample is played as silence, and the file remains valid.
 - If a sample is played as silence, no voice is started for the sample. A zone that refers to the sample still
@@ -528,24 +592,23 @@ The following rules apply when a sample is read and played:
 
 The following rules apply to a writer, with the exception below:
 
-- Every sample must be stored as a WAV file in one of the formats listed below or as an Ogg Vorbis stream.
+- Every sample must be stored in a defined container. The choice between the types and the formats is left to the
+  writer.
 - Each container must be stored at an even byte offset within the smpl sub-chunk, with one pad byte of 0 following a
   container of odd length.
-- The number of channels in a container must be 1.
 - The length of a sample must not be greater than the number of sample data points within its container. For an Ogg
   Vorbis stream, this number is the granule position of its last page.
-- An Ogg Vorbis stream must be stored as a single logical stream, not a chained or multiplexed stream. The first sample
-  data point of the stream must have the granule position 0.
-- The same sample rate should be stored in the container and in `dwSampleRate`.
+- The same sample rate should be stored in the container and in `dwSampleRate`, unless the sample is retuned through
+  `dwSampleRate` alone (section 10.10), or the container cannot contain the sample rate. The range of the sample rate
+  of a FLAC stream is from 1 to 1048575 Hz.
 
 If software that reads a file and writes it again cannot decode the container of a sample, if the container has a number
-of channels other than 1, or if the container is a WAV file in a listed format or an Ogg Vorbis stream, the software may
-store the container unchanged. Such a container is termed a preserved container. The rules for writers above on the type
-and the format of a container, on its number of channels and on Ogg Vorbis streams do not apply to a preserved
-container. The software may store the loop points and the length of the sample as they were read, even if the length is
-greater than the number of sample data points within the container. If the software cannot decode the container, or if
-the container has a number of channels other than 1, the length of the sample is left to the software. This is the only
-exception to the rules for writers in this section.
+of channels other than 1, or if the container is a WAV file or a FLAC stream in a listed format or an Ogg Vorbis stream,
+the software may store the container unchanged. Such a container is termed a preserved container. A preserved container
+does not have to be a defined container. The software may store the loop points and the length of the sample as they
+were read, even if the length is greater than the number of sample data points within the container. If the software
+cannot decode the container, or if the container has a number of channels other than 1, the length of the sample is left
+to the software. This is the only exception to the rules for writers in this section.
 
 The formats of a WAV file that SFe 4.0 defines are the following, as indicated by `wFormatTag` and `wBitsPerSample` in
 its `fmt ` chunk:
@@ -566,6 +629,15 @@ may appear in any order. The chunk sizes within a WAV file are always DWORDs, ev
 size of the `RIFF` chunk of a WAV file must be ignored. If a `data` chunk extends beyond `dwEnd`, it is interpreted as
 ending at `dwEnd`. An incomplete last sample data point is ignored.
 
+A FLAC stream is a FLAC bitstream as specified by [RFC 9639](https://www.rfc-editor.org/rfc/rfc9639), not stored within
+an Ogg stream. A FLAC stream contains at least one sample data point, whereas the `data` chunk of a WAV file may be
+empty. The formats of a FLAC stream that SFe 4.0 defines are 8, 16 and 24 bits per sample. The sample data points are
+signed integers at each of these sizes, whereas an 8-bit WAV file contains unsigned integers. The value of a point `v`
+is `v / 2^(n - 1)`, where `n` is the number of bits per sample.
+
+When a FLAC stream that is a defined container is decoded, only the streaminfo metadata block must be used, and the
+contents of all other metadata blocks must be ignored.
+
 ## 7. Enumerators
 
 ### 7.1 Generator and Modulator Destination Enumerators
@@ -575,6 +647,32 @@ This section extends SoundFont 2 section 8.1.
 SoundFont 2 defines generators up to 60 (`endOper`). SFe defines the generators 61 to 89. These generators must be
 handled as SoundFont 2 value generators, and are valid modulator destinations. The generators 90 and 91 extend
 `instrument` and `sampleID` instead (below).
+
+Bit 15 (0x8000) of the generator enumerator (`sfGenOper`) is termed the required flag. The number of the generator is
+contained in the lower 15 bits. Thus 0x8034 is the generator 52 with the required flag set. Two generators of a zone
+that have the same number are the same generator, even if the required flag is set in only one of them, and the first
+generator is ignored, as specified by SoundFont 2 sections 7.5 and 7.9. If a generator is known to a reader, its
+required flag has no effect.
+
+If a zone contains a generator that is unknown to a reader and whose required flag is set, the reader must ignore the
+entire zone, even if the zone also contains the same generator without the flag. If this zone is a global zone, the
+reader must ignore every zone of its instrument or preset. The instrument or preset itself remains in the bank, even if
+all of its zones are ignored. Thus the selection of a preset (section 11.2.3) is not affected. If the required flag of
+an unknown generator is clear, the reader ignores only the generator. The generators that SoundFont 2 specifies as
+unused or reserved are unknown generators. A generator after `instrument` or `sampleID` is ignored (section 7.1.1), and
+its required flag has no effect.
+
+Because the generators of version 4.0 are known to every reader, a writer must not set the required flag of these
+generators. A later minor version may define generators for which the required flag can be set, for example to specify
+when a zone is played (section 10.13). If a writer discards an unknown generator of a file that was read, and the
+required flag of the generator is set, the writer must also discard every zone that is ignored because of the generator.
+If no zone of an instrument other than the global zone is left, the writer should also discard the instrument and every
+preset zone that refers to the instrument. If no zone of a preset other than the global zone is left, the writer should
+also discard the preset, because SoundFont 2 sections 7.2 and 7.6 specify that every preset and instrument has at least
+one zone, and a global zone alone plays nothing.
+
+The destination of a modulator contains only the number of a generator, because bit 15 of the destination indicates a
+link (section 7.4).
 
 The generators `filterType`, `modLfoWaveform`, `vibLfoWaveform` and `ignoreNoteOff` are only valid at the instrument
 level and must be ignored in preset zones. If the destination of a modulator in a preset zone is only valid at the
@@ -592,17 +690,16 @@ Some SoundFont 2 generators do not respond to modulators in the same manner as t
 - The modulators of the address offsets (`startAddrsOffset`, `endAddrsOffset`, `startloopAddrsOffset`,
   `endloopAddrsOffset` and their coarse forms) are read once, when the voice starts. A change during the note has no
   effect. Each of these generators is truncated toward zero after its modulators are added, before a coarse value is
-  multiplied by 32768.
-- `overridingRootKey`, `exclusiveClass` and `sampleModes` are plain values. If one of these generators is the
-  destination of a modulator, a synthesizer should ignore the modulator. A synthesizer may apply such modulators,
-  reading them once when the voice starts and truncating the value toward zero, but this is not recommended. A bank
-  should not rely on them.
+  multiplied by 32768. SoundFont 2 section 8.1.1 permits only value generators as the destination of a modulator. The
+  address offsets are the only SoundFont 2 sample generators that are excepted from this rule, because existing banks
+  modulate the address offsets.
+- The modulators of `scaleTuning`, which SoundFont 2 marks as non-real-time, are also read once, when the voice starts.
+  A change during the note has no effect.
+- If the destination of a modulator is `overridingRootKey`, `exclusiveClass` or `sampleModes`, the modulator must be
+  ignored, as specified by SoundFont 2 section 8.1.1.
 - If the destination of a modulator is `keyRange`, `velRange`, `keynum`, `velocity`, `instrument`, `sampleID`,
   `instrumentMSB` or `sampleIDMSB`, the modulator must be ignored. These generators select the zone or initialize the
   voice before its modulators are evaluated.
-
-`scaleTuning`, which SoundFont 2 also marks as non-real-time, follows its modulators during the note in the same manner
-as the other generators.
 
 In SFe files, the range of two SoundFont 2 generators is wider. The range of `exclusiveClass` is from 0 to 32767,
 whereas the SoundFont 2 range ends at 127. The range of `fineTune` is from -12700 to 12700 cents, whereas the
@@ -726,7 +823,7 @@ filters are at `-q / 20` dB.
 
 For every type, `initialFilterFc`, its modulators and the excursions of the LFOs and the Modulation Envelopes are summed
 without a limit in between. Thus a downward modulator still has an effect when the other terms raise the sum above 13500
-(section 10.10). Only the final cutoff is limited. It has no lower limit, and it should be limited to 0.45 times the
+(section 10.9). Only the final cutoff is limited. It has no lower limit, and it should be limited to 0.45 times the
 sample rate of the synthesizer, because a digital filter cannot follow the response above that frequency.
 
 SoundFont 2 states that the filter does not affect the signal when the cutoff exceeds 20 kHz and the Q is zero. Thus a
@@ -1007,49 +1104,44 @@ to the offset alone, with no `initialFilterQ` (section 7.1.1).
 
 This section extends SoundFont 2 section 8.2.
 
-An SFe synthesizer represents every source value as a whole number `x` from 0 to 16384, for all source types. Because
-the center of a source is exactly 8192 and its highest value is exactly 16384, a source reaches its full scale:
+The value of a source is a 7-bit value from 0 to 127 or a 14-bit value from 0 to 16383:
 
-- A 7-bit value `v` is `128 * v` up to 64, and `8192 + 8192 * (v - 64) / 63` above 64, rounded to the nearest whole
-  number. Thus 0 is 0, 64 is exactly 8192 and 127 is exactly 16384. This applies to the Note-On Velocity, the Note-On
-  Key Number, the Poly Pressure, the Channel Pressure and every MIDI controller. A MIDI controller source is the 7-bit
-  value of that controller alone: the controllers 33 to 63, with the exception of 38, are separate sources and
-  are not combined with the controllers 1 to 31 (section 11.3).
-- A 14-bit value `w` is `w` up to 8192, and `8192 + 8192 * (w - 8192) / 8191` above 8192, rounded to the nearest whole
-  number. Thus 8192 remains the center and 16383 is exactly 16384. This applies to the Pitch Wheel and to the two
-  sources below.
+- The Note-On Velocity, the Note-On Key Number, the Poly Pressure, the Channel Pressure and every MIDI controller are
+  7-bit values. A MIDI controller source is the value of that controller alone, and is not combined with the value of
+  another controller.
+- The Pitch Wheel is a 14-bit value.
 - The Pitch Wheel Sensitivity is the 14-bit value `semitones * 128` rounded down, at most 16383.
 - The Modulation Depth Range is the 14-bit value `min(16383, 8 * v)`, where `v` is the 14-bit value of RPN 5 (section
   11.4). Thus it is 8192 at 8 semitones, and the default range of 50 cents (`v` = 64) is 512, or 1/32.
-- The No Controller source is 16384, the end of the range. With the positive direction, it outputs exactly 1 for every
-  built-in type and polarity, and a custom curve outputs its value at 16384. The direction applies as for any other
-  source. Thus with the negative direction, the source becomes 0, a unipolar built-in type outputs 0, a bipolar built-in
-  type outputs -1, and a custom curve outputs its value at 0. SoundFont 2 specifies that No Controller never turns a
-  modulator off, and SFe differs from this for the negative direction.
 
 The Modulation Depth Range is a new general controller source with the index 17, next to the Pitch Wheel Sensitivity
 with the index 16. A synthesizer that plays SFe files must support this source. Otherwise, the modulation wheel has no
 vibrato.
 
-The built-in source types of SoundFont 2 map `x` to their output as follows. If the direction is negative, `x` first
-becomes `16384 - x` for every built-in type other than the Switch, as for a custom curve (section 7.2.1). A unipolar
-source uses `u = x / 16384`:
+The built-in source types map the value of a source to their output as specified by SoundFont 2 sections 8.2 and 9.5.3.
+Thus the highest value of a source is not mapped to exactly 1. For the unipolar polarity, the types are defined as
+follows, where `v` is a 7-bit value and `w` is a 14-bit value:
 
-- **Linear** outputs `u`.
-- **Concave** outputs `-(5/12) * log10(1 - u)`, limited to at most 1, and 1 when `u` is 1.
-- **Convex** outputs `1 + (5/12) * log10(u)`, limited to at least 0, and 0 when `u` is 0.
+- **Linear** outputs `v / 128` or `w / 16384`. If the direction is negative, Linear outputs `(127 - v) / 128` or
+  `(16383 - w) / 16384`. Thus the highest output is 127/128 for a 7-bit value and 16383/16384 for a 14-bit value.
+- **Concave** outputs `-(5/12) * log10(1 - p)`, where the position `p` is `v / 127` or `w / 16383`. If the direction is
+  negative, `p` first becomes `1 - p`. The output is limited to at most the highest output of Linear, and is equal to
+  this limit when `p` is 1.
+- **Convex** outputs `1 + (5/12) * log10(p)`, where `p` is defined as for Concave. The output is limited to at least 0
+  and at most the highest output of Linear, and is 0 when `p` is 0.
 
-A bipolar source uses `b = (x - 8192) / 8192`. Linear outputs `b`. Concave and convex output the unipolar curve mirrored
-around the center, `sign(b) * curve(|b|)`. Thus their output is 0 at the center, -1 at the low end and 1 at the high
-end.
+The center of a source is 64 for a 7-bit value and 8192 for a 14-bit value. If the direction is positive, a bipolar
+source of the types Linear, Concave and Convex outputs 0 at the center. SoundFont 2 specifies the other values of a
+bipolar source.
 
-The Switch type outputs its maximum if `x` is greater than or equal to 8192, and its minimum if `x` is less than 8192.
-Thus a 7-bit value of 64 is on. If the direction is negative, the output is the exact opposite: the minimum if `x` is
-greater than or equal to 8192. The Switch type does not reverse `x`.
+The Switch type outputs its maximum if the value of the source is greater than or equal to the center, and its minimum
+if the value is less than the center. Thus a 7-bit value of 64 is on. The maximum is 1, and the minimum is 0 for a
+unipolar source and -1 for a bipolar source. If the direction is negative, the output is the exact opposite: the minimum
+if the value is greater than or equal to the center.
 
 With the exception of index 17, the general controllers that SoundFont 2 section 8.2.1 does not list remain reserved,
-and the MIDI controllers that it defines as illegal remain illegal (section 7.4). The general controller 127 (Link) is
-reserved, and a modulator that uses it must be ignored (section 7.4).
+and the MIDI controllers that it defines as illegal or reserved are not valid sources (section 7.4). The general
+controller 127 (Link) is reserved, and a modulator that uses it must be ignored (section 7.4).
 
 #### 7.2.1 Custom Curves
 
@@ -1060,9 +1152,10 @@ for a default modulator).
 
 The value of a source with a custom curve is computed as follows:
 
-1. The source value is represented as the number `x` of section 7.2, from 0 to 16384.
-2. If the direction is negative, `x` becomes `16384 - x`, as SoundFont 2 reverses a source (`1 - x / 16384`). Thus 64
-   remains exactly 8192, and 0 becomes 16384.
+1. The source value is represented as a whole number `x` from 0 to 16384. A 7-bit value `v` is `128 * v`, and a 14-bit
+   value is used unchanged. Thus a 7-bit value of 64 is 8192, the center, and a 7-bit value of 127 is 16256. The No
+   Controller source is 16384.
+2. If the direction is negative, `x` becomes `16384 - x`. Thus 64 remains exactly 8192, and 0 becomes 16384.
 3. The curve is evaluated at `x`. Between two points, `y` is interpolated linearly. Below the first point, `y` is the
    `y` of the first point, and above the last point, `y` is the `y` of the last point. If several points have the same
    `x` (a vertical step), the last point with that `x` determines the value at that `x`.
@@ -1093,8 +1186,9 @@ level, and an identical modulator in an instrument zone supersedes them. An igno
 other modulator. If two modulators of `DMOD` are identical, the earlier modulator is ignored, as specified by
 SoundFont 2 for two identical modulators in a zone.
 
-The list below is the SFe default modulator list. Software that creates a new SFe bank must initialize `DMOD` with this
-list, and the author of the bank may then change it. Section 10 explains the reasons for this list.
+The list below is the SFe default modulator list. Software that creates a new SFe bank other than by a conversion
+(section 9.2) must initialize `DMOD` with this list, and the author of the bank may then change it. Section 10 explains
+the reasons for this list.
 
 The transform is 0 (Linear) for all modulators of the list. The extended flag of the three modulators with a custom
 curve is also set. Thus their transform enumerator is 0x8000, and their records in `XMOD` contain the indices of curves
@@ -1124,14 +1218,14 @@ The CC 71 modulator acts only above 64: its amount source is off below 64, and i
 Section 10 explains the reasons for the main differences from the list of SoundFont 2.
 
 The pitch wheel modulator retains the amount 12700 of SoundFont 2, and with it a small error of SoundFont 2: a Pitch
-Wheel Sensitivity of `n` semitones results in the source value `n * 128`, which is `n / 128` of full scale. Thus the
-pitch wheel changes the pitch by 127/128 of `n` semitones in both directions, up to a sensitivity of 64 semitones. A
-sensitivity of 2 results in 198.4 cents, and a sensitivity of 12 results in 1190.6 cents.
+Wheel Sensitivity of `n` semitones results in the source value `n * 128`, which is `n / 128` of the range. Thus the
+pitch wheel changes the pitch by 127/128 of `n` semitones. A sensitivity of 2 results in 198.4 cents, and a sensitivity
+of 12 results in 1190.6 cents.
 
 The two custom curves are listed as `(CC value, y)` pairs. The `x` of each point is the source value of that CC value
-(section 7.2): `128 * value` up to 64, and the rounded `8192 + 8192 * (value - 64) / 63` above 64. Thus 127 is 16384.
-Below 64, both curves shorten the time by 150 timecents per step. Above 64, they leave the time unchanged or lengthen
-it, and a higher value never makes the time shorter.
+(section 7.2.1), which is `128 * value`. Thus the `x` of the last point is 16256. Below 64, both curves shorten the time
+by 150 timecents per step. Above 64, they leave the time unchanged or lengthen it, and a higher value never makes the
+time shorter.
 
 - Curve A (attack): (0, 0), (64, 8192), (69, 8192), (70, 8260), (72, 8453), (74, 8661), (77, 8988), (81, 9444),
   (87, 10149), (95, 11112), (105, 12337), (119, 14075), (127, 15074).
@@ -1156,13 +1250,13 @@ affected. In an SFe file, an ignored modulator does not supersede any other modu
 - **An unknown destination.** The destination must be a generator of the version that is known to the reader (section
   7.1). The unused SoundFont 2 numbers are unknown, as are 60 (`endOper`) and the numbers greater than 91.
 - **A destination that section 7.1 excludes:** `keyRange`, `velRange`, `keynum`, `velocity`, `instrument`, `sampleID`,
-  `instrumentMSB` or `sampleIDMSB`, and, in a preset zone, a generator that is only valid at the instrument level.
+  `instrumentMSB`, `sampleIDMSB`, `overridingRootKey`, `exclusiveClass` or `sampleModes`, and, in a preset zone, a
+  generator that is only valid at the instrument level.
 - **An unknown source type** and **a custom curve** that is invalid, or missing because its number is greater than or
   equal to `dwCurveCount` or the file has no `CURV` (sections 5.4 and 7.2.1).
-- **An illegal or reserved controller** as the source or the amount source. The illegal MIDI controllers are those of
-  SoundFont 2 section 8.2.1: 0, 6, 32, 38, 98 to 101 and 120 to 127. The controllers 33 to 63, with the exception of 38,
-  are valid sources, although SoundFont 2 reserves them. A general controller (CC flag clear) is reserved unless its
-  index is 0, 2, 3, 10, 13, 14, 16 or 17.
+- **An illegal or reserved controller** as the source or the amount source. The illegal and reserved MIDI controllers
+  are those of SoundFont 2 section 8.2.1: 0, 6, 32 to 63, 98 to 101 and 120 to 127. A general controller (CC flag clear)
+  is reserved unless its index is 0, 2, 3, 10, 13, 14, 16 or 17.
 - **A problem with the extended record** (section 5.5.1).
 
 If two modulators of one zone, or of `DMOD`, are identical as defined in SoundFont 2 section 9.5.1 (the transform
@@ -1323,10 +1417,10 @@ Delay, attack and hold times of -32768 indicate zero time in all three envelopes
 attack of the Volume Envelope are both zero time, the voice starts at its peak.
 
 The attack of the Volume Envelope rises linearly in amplitude from silence to the peak, as described by SoundFont 2. The
-attack of both Modulation Envelopes follows the unipolar convex curve of section 7.2: the envelope outputs `convex(t)`,
-where `t` is the elapsed part of the attack, from 0 to 1. The decay and the release of the Volume Envelope are straight
-lines in centibels, and the decay and the release of the Modulation Envelopes are straight lines in their output, as in
-SoundFont 2.
+attack of both Modulation Envelopes is convex: the envelope outputs `1 + (5/12) * log10(t)`, limited to at least 0,
+where `t` is the elapsed part of the attack, from 0 to 1. The output is 0 when `t` is 0, and exactly 1 at the end of the
+attack. The decay and the release of the Volume Envelope are straight lines in centibels, and the decay and the release
+of the Modulation Envelopes are straight lines in their output, as in SoundFont 2.
 
 A voice must end when its Volume Envelope reaches 960 cB of attenuation, in the release or in a sustain at that level. A
 synthesizer may terminate the voice earlier, when the envelope is so low that the voice is inaudible and its level can
@@ -1368,9 +1462,9 @@ may reject every SoundFont 2 file. Software that does not follow this section st
 software meets every requirement for SFe files. An SFe file that is written by a conversion is an SFe file, and every
 requirement of this document applies to that SFe file.
 
-In this section, "no amount source" indicates that the amount source enumerator is 0x0000, the No Controller source with
-the positive direction. Every rounding in this section is to the nearest whole number, and a half is rounded toward
-positive infinity (2.5 becomes 3 and -2.5 becomes -2).
+In this section, "no amount source" indicates that the amount source enumerator is 0x0000 (the No Controller source).
+Every rounding in this section is to the nearest whole number, and a half is rounded toward positive infinity (2.5
+becomes 3 and -2.5 becomes -2).
 
 This document does not define how the samples of SoundFont 3 files are stored, read or converted, or the `ifil` version
 of these files. Everything else that this section specifies for SoundFont 2 files also applies to SoundFont 3 files.
@@ -1403,9 +1497,23 @@ them after the offsets. A loop point before the start of the sample becomes 0, b
 loop point. In a SoundFont 2 file, a loop point that does not fit the sample is written even beyond the end of the smpl
 sub-chunk, and is limited only by the range of its field (section 9.1).
 
+A file can be converted in one of two ways, in both directions. This document recommends neither of them over the other,
+and software may offer both.
+
+- **Preserving conversion.** The default modulators and the send amounts of a SoundFont 2 file are retained. Thus an SFe
+  synthesizer plays the converted bank as SoundFont 2 specifies, with the exception of the differences that result from
+  the steps of section 9.2 and from the other rules of this document.
+- **Extended conversion.** The converted bank receives the default modulators of section 7.3, or the additions of
+  section 9.2 to its own list, and its send amounts are raised. Thus the controllers of SFe also act on a bank that was
+  created for SoundFont 2.
+
+Neither an SFe file nor a SoundFont 2 file indicates how it was converted. If a bank is converted in both directions,
+both conversions should be of the same kind, because the send amounts can otherwise change by a factor of 5.
+
 ### 9.1 Conversion to SoundFont 2
 
-When an SFe bank is written as SoundFont 2, the following steps are recommended:
+When an SFe bank is written as SoundFont 2, the following steps are recommended. Each step belongs to both conversions,
+except where the step specifies a difference between them.
 
 - The `ifil` version should be 2.04.
 - Each sample should be decoded and written as signed 16-bit sample data points, limited to their range, followed by 46
@@ -1418,11 +1526,16 @@ When an SFe bank is written as SoundFont 2, the following steps are recommended:
   writer.
 - A writer may write a ROM sample read from a SoundFont 2 file as a ROM sample, together with the `irom` and `iver`
   sub-chunks of that file, instead of following the item above (section 9.2).
-- The text of the INFO-list chunk should not be truncated within a character. Characters outside ASCII should be stored
-  in a manner that is compatible with commonly used SoundFont 2 software.
+- The text of the INFO-list chunk and the names should not be truncated within a character. Characters outside ASCII
+  should be stored in a manner that is compatible with commonly used SoundFont 2 software.
 - `wBank` should follow the SoundFont 2 conventions: 128 for a preset whose drum flag is set (a GM/GS drum preset),
   otherwise the bank MSB, or the bank LSB if the bank MSB is 0. Because a SoundFont 2 preset has one bank number, a part
   of the bank of a preset is lost, as described in the list at the end of this section.
+- A zone that is ignored because of the required flag of a generator (section 7.1) should be discarded, and not only the
+  generator. If no zone of an instrument other than the global zone is left, the instrument and every preset zone that
+  refers to the instrument should also be discarded. If no zone of a preset other than the global zone is left, the
+  preset should also be discarded. The required flag of every other generator should be cleared, because SoundFont 2
+  does not define the flag.
 - All generators with a number greater than 60 should be discarded, together with every modulator (in zones and in
   `DMOD`) whose destination is one of these generators.
 - A `sampleModes` generator with the value 4 should be written with the value 1, the forward loop, which is the closest
@@ -1437,10 +1550,10 @@ When an SFe bank is written as SoundFont 2, the following steps are recommended:
   because SoundFont 2 also ignores it.
 - The extended flag (section 5.5.1) should be clear in every modulator. Thus the transform enumerator contains the
   transform only.
-- If a name is longer than 20 characters, or a bag, generator or modulator index or a `wSampleLink` is greater than
-  65535, the `xdta-list` chunk should be written as specified by the
-  [SoundFont 2 extended limits proposal](https://github.com/spessasus/soundfont-proposals/blob/main/extended_limits.md).
-  If the `xdta-list` chunk is not written, such names should be truncated to 20 characters.
+- If a name is longer than 20 bytes as it is stored in the SoundFont 2 file, or a bag, generator or modulator index or a
+  `wSampleLink` is greater than 65535, the `xdta-list` chunk should be written as specified by the [SoundFont 2 extended
+  limits proposal](https://github.com/spessasus/soundfont-proposals/blob/main/extended_limits.md). If the `xdta-list`
+  chunk is not written, such names should be truncated to at most 20 bytes.
 - The value of every `initialAttenuation` generator, at the preset level and at the instrument level, should be divided
   by 0.4 and rounded to the nearest whole number. The value is thus 2.5 times as large, because SoundFont 2 files
   contain the attenuation of the EMU8000. The result is limited to the range of the SHORT, from -32768 to 32767. The
@@ -1451,19 +1564,21 @@ When an SFe bank is written as SoundFont 2, the following steps are recommended:
   controller CC 1 with any SoundFont 2 curve type, polarity and direction, and the modulator may have any transform.
   Every other modulator that uses the Modulation Depth Range, as its source or as its amount source (in any other form),
   should be discarded. A writer that does not convert the modulator above should also discard it.
-- A reverb or chorus send modulator of the default form should be written with a fifth of its amount, rounded to the
-  nearest whole number. The default form is CC 91 (0x00DB) with `reverbEffectsSend` or CC 93 (0x00DD) with
-  `chorusEffectsSend`, Positive Unipolar Linear, no amount source and the Linear transform (0). No amount source
-  indicates that the amount source enumerator is 0x0000 (the No Controller source). A crossed pair, such as CC 91 with
-  `chorusEffectsSend`, is not of the default form. SoundFont 2 files contain 200 where SFe files contain a full send
-  of 1000. This applies to `DMOD` and to every zone.
+- In the extended conversion, a reverb or chorus send modulator of the default form should be written with a fifth of
+  its amount, rounded to the nearest whole number. In the preserving conversion, the amount is not changed. The default
+  form is CC 91 (0x00DB) with `reverbEffectsSend` or CC 93 (0x00DD) with `chorusEffectsSend`, Positive Unipolar Linear,
+  no amount source and the Linear transform (0). No amount source indicates that the amount source enumerator is 0x0000
+  (the No Controller source). A crossed pair, such as CC 91 with `chorusEffectsSend`, is not of the default form. In the
+  extended conversion, a SoundFont 2 file contains 200 where the SFe file contains a full send of 1000. The rule for
+  send modulators applies to `DMOD` and to every zone.
 - The default modulators of the bank, after the steps above, should be written to a `DMOD` sub-chunk in the INFO-list
   chunk of the `sfbk` file, with the record layout of `pmod` and a terminal record. If the list of the bank, before the
-  steps above, is equal to the list of section 7.3, a writer may omit the sub-chunk. Two lists are equal if they contain
-  identical modulators (SoundFont 2 section 9.5.1, and section 7.2.1 for custom curves) in any order, each modulator the
-  same number of times, with the same amounts. The default modulators of a file without `DMOD` differ between the two
-  modes of section 9.3. Thus a writer that requires the same default modulators in both modes writes `DMOD` even in this
-  case.
+  steps above, is equal to the list that the same conversion gives to a file without `DMOD` (section 9.2), a writer may
+  omit the sub-chunk. Two lists are equal if they contain identical modulators (SoundFont 2 section 9.5.1, and section
+  7.2.1 for custom curves) in any order, each modulator the same number of times, with the same amounts. Because the
+  default modulators of a file without `DMOD` depend on how the file is read, for example on whether the reader applies
+  the Note-On Velocity to `initialFilterFc` modulator, a writer that requires the same default modulators in every case
+  writes `DMOD` even in this case.
 
 Some values are written unchanged and are played differently by a SoundFont 2 synthesizer, for example:
 
@@ -1480,26 +1595,21 @@ Some values are written unchanged and are played differently by a SoundFont 2 sy
 - Two modulators of one list that differ in their transform (with any amounts) both apply in SFe. SoundFont 2 section
   7.4 compares only the source, destination and amount source enumerators. Thus a SoundFont 2 synthesizer applies only
   the later modulator.
-- A modulator source reaches its full scale at a 7-bit value of 127 (section 7.2), whereas a SoundFont 2 source ends at
-  127/128.
-- A modulator from one of the controllers 33 to 63, with the exception of 38, is valid in SFe, whereas SoundFont 2
-  specifies that it is ignored.
-- The No Controller source with the negative direction becomes 0 (section 7.2), whereas it remains 1 in SoundFont 2.
 
 If a SoundFont 2 file is read and written again, as recommended by sections 9.1 and 9.2, it changes as follows, among
 other things:
 
 - Each attenuation value may change by one unit, once.
 - A `sampleModes` value of 4 becomes 1, and any other value outside the range from 0 to 3 becomes 0.
-- The amount of a send modulator of the default form becomes 200 if it is greater than 200 in the file, and -6554 if it
-  is less than -6554 in the file.
+- In the extended conversion, the amount of a send modulator of the default form becomes 200 if it is greater than 200
+  in the file, and -6554 if it is less than -6554 in the file.
 - 24-bit samples become 16-bit.
 - The creation date and text outside ASCII may change.
 - A `wBank` value greater than 128 becomes the value that section 9.1 specifies for the bank that section 9.2 reads from
   it.
 
-If an SFe bank is written as SoundFont 2 and read again in the extended compatibility mode, as recommended by sections
-9.1 to 9.3, it changes as follows, among other things:
+If an SFe bank is written as SoundFont 2 and read again with the same conversion, it changes as follows, among other
+things:
 
 - The bank of a preset becomes its `wBank` value, decoded according to the layout of section 6.1. A preset with a bank
   MSB other than 0 loses its bank LSB. A preset with only a bank LSB receives that value as its bank MSB, and a bank LSB
@@ -1508,23 +1618,23 @@ If an SFe bank is written as SoundFont 2 and read again in the extended compatib
 - The attenuation is preserved exactly, from -13107 to 13107 (the file contains a 16-bit value).
 - An alternating loop (`sampleModes` 4) becomes a forward loop.
 - The samples become 16-bit, and long text in the INFO-list chunk is truncated. Text outside ASCII may change.
-- The amount of a send modulator of the default form becomes a multiple of 5 and at most 1000. For example, 503
-  becomes 505. An amount of -32768 remains unchanged.
+- In the extended conversion, the amount of a send modulator of the default form becomes a multiple of 5 and is limited
+  to 1000. For example, 503 becomes 505. An amount of -32768 remains unchanged.
 - The amount of a converted modulation wheel vibrato modulator becomes a multiple of 32, limited to the range from
   -32736 to 32736.
 - A modulation wheel vibrato modulator with no amount source and with an amount from -1023 to 1023 receives the
   Modulation Depth Range and 32 times the amount. Thus it follows RPN 5 afterwards.
 - Everything that is discarded by this section is lost, except if `DMOD` was omitted, and with the exception of the
-  modulators that the steps of section 9.2 may add again: the envelope time and variation send modulators of section
-  7.3, and the CC 71 modulators with the amount 0 of the resonance step. If the default modulators of a bank are equal
-  to the list of section 7.3, the bank may be written without `DMOD`. Reading the file as described in section 9.2 then
-  restores the entire list, including the modulators that SoundFont 2 cannot store.
+  modulators that the extended conversion may add again: the envelope time and variation send modulators of section 7.3,
+  and the CC 71 modulators with the amount 0 of the resonance step. If the default modulators of a bank are equal to the
+  list of section 7.3, the extended conversion may write the bank without `DMOD`. Reading the file with the same
+  conversion then restores the entire list, including the modulators that SoundFont 2 cannot store.
 
 ### 9.2 Conversion from SoundFont 2
 
 Software that converts a SoundFont 2 file to an SFe file, or reads a SoundFont 2 file into an SFe bank in order to edit
-it, should apply the steps of this section. Section 9.3 specifies which of these steps are applied when a SoundFont 2
-file is played. The reasons for the steps are given in section 10.
+it, should apply the steps of one of the two conversions. Section 9.3 specifies which of these steps are applied when a
+SoundFont 2 file is played. The reasons for the steps are given in section 10.
 
 The `xdta-list` chunk of a SoundFont 2 file is read as specified by the SoundFont 2 extended limits proposal (section
 9.1). If a SoundFont 2 file contains more than one `xdta-list` chunk, or its `xdta-list` chunk would be structurally
@@ -1532,21 +1642,30 @@ unsound in an SFe file (section 5.5), every `xdta-list` chunk of the file is ign
 the generators 61 to 91 and the `XMOD` and `CURV` sub-chunks are ignored, the source type 4 is unknown, the general
 controller 17 is reserved, and bit 15 of a transform enumerator is part of the transform. Thus a modulator of the file
 is ignored (section 7.4) if its destination is one of these generators, if bit 15 of its transform enumerator is set, or
-if its source or its amount source has the source type 4 or is the general controller 17. A converted file does not
-contain the generators and modulators that are ignored for these reasons. These rules do not apply to the modulators
-that the steps of this section add, supply or change. Thus a vibrato modulator that receives the Modulation Depth Range
-in the modulation depth step is kept.
+if its source or its amount source has the source type 4 or is the general controller 17. The required flag (section
+7.1) does not exist in a SoundFont 2 file. Thus a generator whose bit 15 is set is ignored as any other unknown
+generator, and its zone is not. A converted file does not contain the generators and modulators that are ignored for
+these reasons. These rules do not apply to the modulators that the steps of this section add, supply or change. Thus a
+vibrato modulator that receives the Modulation Depth Range in the modulation depth step is kept.
 
 The `wBank` value of each preset is decoded according to the layout of section 6.1, so that the preset has the four
 values of section 11.2.1. A SoundFont 2 `wBank` value from 0 to 128 indicates the same bank in this layout. The
 SoundFont 2 rule that a preset with a `wBank` value greater than 128 cannot be played does not apply.
 
-This document does not define how a ROM sample of a SoundFont 2 file is played or converted, with the exception of the
-item on ROM samples in section 9.1.
+The sample header of a ROM sample refers to the ROM of a sound card and not to the smpl sub-chunk, even if its addresses
+are within the smpl sub-chunk. If the software does not have the sample data of the ROM, the sample should be played as
+silence, as specified by SoundFont 2 sections 5.4 and 5.5. A converted file should contain an ordinary sample in place
+of the ROM sample, with the same name, the same distance of the loop points from the start of the sample and the same
+zones. The ordinary sample contains the sample data of the ROM if the software has it, and zero valued sample data
+points otherwise. Its length is `dwEnd` minus `dwStart`, or 0 if `dwEnd` is not greater than `dwStart`.
+
+The additional modulator of the resonance step, the additions to the default modulators and the multiplication in the
+effects sends step belong only to the extended conversion. Everything else in this section belongs to both conversions,
+except where a step specifies a difference between them.
 
 The steps are applied to the modulators and generators of the file (the zones and `DMOD`) in the following order:
 initial attenuation, effects sends, modulation depth, the additions to the default modulators, and resonance. No step
-applies to the list of section 7.3.
+applies to the lists that a file without a `DMOD` sub-chunk receives.
 
 **Initial attenuation.** The value of every `initialAttenuation` generator, at the preset level and at the instrument
 level, should be multiplied by 0.4 and rounded to the nearest whole number, because an SFe file contains true centibels
@@ -1554,11 +1673,13 @@ and a SoundFont 2 file contains the attenuation of the EMU8000. The amounts of t
 as their destination are not changed. Each generator is rounded separately, before the preset value and the instrument
 value are added. Thus the sum can differ by a centibel from 0.4 times the sum of the file values.
 
-**Effects sends.** The amount of a reverb or chorus send modulator of the default form (see section 9.1), in the default
-modulators and in every zone, should be multiplied by 5. If the result is greater than 1000, it becomes 1000. If the
-result is less than -32768, it becomes -32768, so that the amount remains within the range of the SHORT. Therefore,
-after this step, a converted bank has 1000 as its full send, as does any SFe bank, and contains no send modulator of the
-default form with an amount greater than 1000.
+**Effects sends.** In the extended conversion, the amount of a reverb or chorus send modulator of the default form (see
+section 9.1), in the default modulators and in every zone, should be multiplied by 5. If the result is greater than
+1000, it becomes 1000. If the result is less than -32768, it becomes -32768, so that the amount remains within the range
+of the SHORT. Therefore, after this step, a converted bank has 1000 as its full send, as does any SFe bank, and contains
+no send modulator of the default form with an amount greater than 1000. In the preserving conversion, the amounts remain
+unchanged. Thus a default amount of 200 is a send of 20 %, as specified by SoundFont 2. If a synthesizer applies higher
+sends to SoundFont 2 files, that synthesizer plays the converted bank with lower sends than the SoundFont 2 file.
 
 **Modulation depth.** SoundFont 2 has no Modulation Depth Range source. If a modulator has CC 1 as its source, no amount
 source, `modLfoToPitch` or `vibLfoToPitch` as its destination and an amount from -1023 to 1023, it should receive the
@@ -1574,15 +1695,35 @@ is added to the default vibrato modulator, which it replaced in the SoundFont 2 
 - If a file contains more than one `DMOD` sub-chunk, or the size of its `DMOD` sub-chunk is not a multiple of 10 bytes,
   the `DMOD` sub-chunk is considered missing. Thus the file is interpreted as a file without a `DMOD` sub-chunk in every
   step of this section.
-- A file with a `DMOD` sub-chunk retains its list, converted by the steps above, and receives the additions below. If
-  `DMOD` contains only the terminal record or no bytes, it is empty: it indicates no default modulators, and nothing is
-  added to it. If `DMOD` contains modulators that are all ignored (section 7.4), it is not empty, and receives the
-  additions.
-- A file without a `DMOD` sub-chunk receives the list of section 7.3, unchanged. No step of this section and no addition
-  is applied to that list.
+- A file with a `DMOD` sub-chunk retains its list, converted by the steps above. In the extended conversion, it also
+  receives the additions below. If `DMOD` contains only the terminal record or no bytes, it is empty: it indicates no
+  default modulators, and nothing is added to it. If `DMOD` contains modulators that are all ignored (section 7.4), it
+  is not empty, and receives the additions in the extended conversion.
+- In the extended conversion, a file without a `DMOD` sub-chunk receives the list of section 7.3, unchanged.
+- In the preserving conversion, a file without a `DMOD` sub-chunk receives the default modulators of SoundFont 2 section
+  8.4 in the form of the table below.
 
-The additions are defined as follows. A modulator that is ignored (section 7.4) is not considered in the conditions of
-the additions below.
+| Source           | Source enum | Amount source                    | Destination          | Amount |
+| ---------------- | ----------- | -------------------------------- | -------------------- | ------ |
+| Note-On Velocity | 0x0502      | -                                | `initialAttenuation` | 960    |
+| CC 1             | 0x0081      | Modulation Depth Range (0x0011)  | `vibLfoToPitch`      | 1600   |
+| Channel Pressure | 0x000D      | -                                | `vibLfoToPitch`      | 50     |
+| CC 7             | 0x0587      | -                                | `initialAttenuation` | 960    |
+| Pitch Wheel      | 0x020E      | Pitch Wheel Sensitivity (0x0010) | `fineTune`           | 12700  |
+| CC 10            | 0x028A      | -                                | `pan`                | 500    |
+| CC 11            | 0x058B      | -                                | `initialAttenuation` | 960    |
+| CC 91            | 0x00DB      | -                                | `reverbEffectsSend`  | 200    |
+| CC 93            | 0x00DD      | -                                | `chorusEffectsSend`  | 200    |
+
+The transform of each of these modulators is 0 (Linear). The CC 1 modulator already has the form that results from the
+modulation depth step. The pan amount of 500 is the amount of SoundFont 2, which specifies the entire width of the range
+as 1000 tenths of a percent. The Note-On Velocity to `initialFilterFc` modulator of SoundFont 2 section 8.4.2 is not in
+the table, because most synthesizers do not apply it (section 10.5). If the software that converts the file applies this
+modulator when it plays a SoundFont 2 file, the software should add it to the list in the form that the software
+applies.
+
+The additions of the extended conversion are defined as follows. A modulator that is ignored (section 7.4) is not
+considered in the conditions of the additions below.
 
 - The three envelope time modulators (CC 73, CC 75 and CC 72) of section 7.3 should be added, unless the list contains a
   modulator with CC 72, CC 73 or CC 75 as its source or amount source.
@@ -1590,17 +1731,21 @@ the additions below.
   source or amount source.
 
 **Resonance.** The modulators of the file with `initialFilterQ` as their destination remain unchanged, and no modulator
-to `gain` is added for them. In a file without a `DMOD` sub-chunk, every instrument zone, including the global zone,
-that contains a modulator with CC 71 as its source (with any SoundFont 2 curve type, polarity and direction, any amount
-source and any transform) and `initialFilterQ` as its destination should receive one additional modulator: CC 71
-Positive Bipolar Linear (0x02C7), the amount source CC 71 Positive Unipolar Switch (0x0CC7), the destination
-`filterQOffset`, the Linear transform (0) and the amount 0. The additional modulator is identical, as defined in
-SoundFont 2 section 9.5.1, to the CC 71 modulator of section 7.3 and replaces it. Thus such a zone receives only the
-resonance of the file. A modulator that is ignored (section 7.4) is not considered. A preset zone receives no additional
-modulator. Thus a CC 71 modulator of a preset zone is added to the CC 71 modulator of section 7.3 (section 10.3).
+to `gain` is added for them. In the extended conversion of a file without a `DMOD` sub-chunk, every instrument zone,
+including the global zone, that contains a modulator with CC 71 as its source (with any SoundFont 2 curve type, polarity
+and direction, any amount source and any transform) and `initialFilterQ` as its destination should receive one
+additional modulator: CC 71 Positive Bipolar Linear (0x02C7), the amount source CC 71 Positive Unipolar Switch (0x0CC7),
+the destination `filterQOffset`, the Linear transform (0) and the amount 0. The additional modulator is identical, as
+defined in SoundFont 2 section 9.5.1, to the CC 71 modulator of section 7.3 and replaces it. Thus such a zone receives
+only the resonance of the file. A modulator that is ignored (section 7.4) is not considered. A preset zone receives no
+additional modulator. Thus a CC 71 modulator of a preset zone is added to the CC 71 modulator of section 7.3 (section
+10.3).
 
-**Text.** The INFO-list text of a SoundFont 2 file should be read as UTF-8 if it is valid UTF-8, and as Latin-1
-otherwise. Section 5.6 specifies the forms of the creation date in an SFe file.
+**Text.** Each text of the INFO-list chunk and each name of a SoundFont 2 file should be read as UTF-8 if it is valid
+UTF-8, and as Latin-1 otherwise. The two halves of a name that continues in `xdta` are joined first. If a name is longer
+than 40 bytes in UTF-8, it is truncated as specified by section 5.6. This is only possible for a name that continues in
+`xdta`, because a Latin-1 character has at most two bytes in UTF-8. Section 5.6 specifies the forms of the creation date
+in an SFe file.
 
 **Curves.** If the default modulators of the converted file use the curves A and B of section 7.3, these curves should
 be stored in `CURV` (sections 5.3, 5.4 and 5.5.1).
@@ -1609,14 +1754,15 @@ be stored in `CURV` (sections 5.3, 5.4 and 5.5.1).
 not including `dwEnd`, without the 46 zero valued sample data points that follow the sample. If `dwEnd` is not greater
 than `dwStart`, the sample has no sample data points, and its length is 0. Otherwise, the length of the sample is
 `dwEnd` minus `dwStart`, and sample data points beyond the end of the smpl sub-chunk are stored as 0. A 16-bit WAV file
-is a suitable container (section 6.3). The software may read the `sm24` sub-chunk of the SoundFont 2 file, in which case
-each sample is 24-bit, and a 24-bit WAV file is a suitable container. Section 6.2 specifies how a sample with a sample
-rate of 0 is played in the converted file.
+is a suitable container, as is a 16-bit FLAC stream if the sample has sample data points (section 6.3). The software may
+read the `sm24` sub-chunk of the SoundFont 2 file, in which case each sample is 24-bit, and a 24-bit WAV file or FLAC
+stream is a suitable container. Section 6.2 specifies how a sample with a sample rate of 0 is played in the converted
+file.
 
 ### 9.3 Playing SoundFont 2 Files
 
-A synthesizer that plays SFe files and also loads SoundFont 2 files should load them in one of two modes. It may offer
-both modes.
+A synthesizer that plays SFe files and also loads SoundFont 2 files should load them in one of the two modes below. It
+may offer both modes, and this document recommends neither of them over the other.
 
 - **SoundFont 2 compatibility mode.** The file is loaded as a SoundFont 2 file, in the same manner as the synthesizer
   loads such files without this document, and no step of section 9.2 is applied. Its default modulators are the default
@@ -1626,23 +1772,27 @@ both modes.
   rule of this document applies to the file. This includes section 11: the MIDI behavior for a file in this mode is the
   MIDI behavior of the synthesizer for SoundFont 2 files. Thus a SoundFont 2 file is played as it has always been played
   by that synthesizer.
-- **Extended compatibility mode.** The file is read as described in section 9.2, and every step of section 9.2 is
-  applied to the file, with the exception of the steps Curves and Samples. The modulators that the steps take from
-  section 7.3 use its curves A and B, as if the file contained these curves and the extended records of these
+- **Extended compatibility mode.** The file is read as described in section 9.2, and every step of the extended
+  conversion is applied to the file, with the exception of the steps Curves and Samples. The modulators that the steps
+  take from section 7.3 use its curves A and B, as if the file contained these curves and the extended records of these
   modulators. The result is played as an SFe bank. Thus every rule of this document about how a bank is played applies
   to the result, including the rules that are stated for SFe files, for example in sections 7.1 and 7.4, and section 11.
-  For example, the default pitch wheel modulator of section 7.3 requires the wide range of `fineTune`. This mode is
-  recommended. If a SoundFont 2 file is to be played exactly as before, a synthesizer uses the SoundFont 2 compatibility
-  mode.
+  For example, the default pitch wheel modulator of section 7.3 requires the wide range of `fineTune`. If a SoundFont 2
+  file is to be played exactly as before, a synthesizer uses the SoundFont 2 compatibility mode.
 
-In the extended compatibility mode, each sample that is not a ROM sample is played from the sample data of the file. The
-sample starts at `dwStart`, and its length is `dwEnd` minus `dwStart`, or 0 if `dwEnd` is not greater than `dwStart`.
-Sample data points beyond the end of the smpl sub-chunk are interpreted as 0. The loop points are counted from
-`dwStart`. Unlike in a conversion (section 9), a loop point before `dwStart` remains before the start of the sample, and
-section 8.1.1 limits the loop point after the address offsets. The synthesizer may read the `sm24` sub-chunk. The other
-rules of sections 6.2 and 6.3 about playing a sample apply, but not their definitions of the fields of the sample
-header, including the rules for a sample rate of 0, for a length less than 2, for the limits of SoundFont 2 and for the
-sample links.
+If a synthesizer can only play a SoundFont 2 file as an SFe bank, it may use the preserving conversion in place of the
+SoundFont 2 compatibility mode. The file is then read as described in section 9.2, and every step of the preserving
+conversion is applied to the file, with the exception of the steps Curves and Samples. The result is played as an SFe
+bank, as in the extended compatibility mode.
+
+If a synthesizer plays a SoundFont 2 file as an SFe bank, in the extended compatibility mode or with the preserving
+conversion, each sample that is not a ROM sample is played from the sample data of the file. The sample starts at
+`dwStart`, and its length is `dwEnd` minus `dwStart`, or 0 if `dwEnd` is not greater than `dwStart`. Sample data points
+beyond the end of the smpl sub-chunk are interpreted as 0. The loop points are counted from `dwStart`. Unlike in a
+conversion (section 9), a loop point before `dwStart` remains before the start of the sample, and section 8.1.1 limits
+the loop point after the address offsets. The synthesizer may read the `sm24` sub-chunk. The other rules of sections 6.2
+and 6.3 about playing a sample apply, but not their definitions of the fields of the sample header, including the rules
+for a sample rate of 0, for a length less than 2, for the limits of SoundFont 2 and for the sample links.
 
 The two modes only apply to SoundFont 2 files. An SFe file is always loaded as defined by the other sections of this
 document, and no step of section 9.2 applies to the SFe file. Thus its send amounts are never multiplied.
@@ -1662,11 +1812,11 @@ default modulator without the synthesizer adding it again.
 
 The SoundFont 2 defaults send 20 % to the reverb and the chorus at the highest controller value. In practice,
 synthesizers apply a much higher send, and existing banks are balanced by ear accordingly. Therefore, SFe stores the
-real amount, with a default of 1000 (a full send at the controller value 127).
+real amount, with a default of 1000 (127/128 of a full send at the controller value 127).
 
-The effects sends step of section 9.2 multiplies the SoundFont 2 amounts by 5 and limits them to 1000. Because the
-amounts of a file were balanced against a default of 200, they are raised together with the default. The reasons for the
-limit of 1000 are as follows:
+The effects sends step of the extended conversion (section 9.2) multiplies the SoundFont 2 amounts by 5 and limits them
+to 1000. Because the amounts of a file were balanced against a default of 200, they are raised together with the
+default. The reasons for the limit of 1000 are as follows:
 
 - If a bank lowers the send slightly from 200, for example to 150, it would be almost dry compared to a default of 1000.
   After the conversion, the amount becomes 750, which is still lower than the default and still audible.
@@ -1674,9 +1824,9 @@ limit of 1000 are as follows:
   becomes 1000, the same as the default, and no more.
 - An amount of 0 remains 0. Thus a bank can still turn the sends off.
 
-The limit of 1000 cannot be reversed. Thus a converted bank that is written as SoundFont 2 again contains 200 where the
-file contained more. This is accepted, because SoundFont 2 is a conversion target for an SFe bank, and the written file
-sounds the same as the bank.
+The limit of 1000 cannot be reversed. Thus a bank of the extended conversion that is written as SoundFont 2 again
+contains 200 where the file contained more. This is accepted, because SoundFont 2 is a conversion target for an SFe
+bank, and the written file sounds the same as the bank.
 
 ### 10.3 Resonance
 
@@ -1692,14 +1842,14 @@ below the Butterworth response and audibly darken it, and many MIDI files for th
 below 64 at their beginning. Therefore, the default modulator does not respond to the values below 64, and a bank that
 requires these values to lower its resonance provides a CC 71 modulator of its own.
 
-A converted SoundFont 2 file retains its own modulators. A CC 71 to `initialFilterQ` modulator of a zone lowers the
-level together with the resonance, as in a SoundFont 2 synthesizer. Because the destination of this modulator differs
-from the destination of the default CC 71 modulator, it would be added to the default modulator, and the zone would
-receive about twice the resonance range that the file specifies. The resonance step of section 9.2 turns the default
-modulator off with an amount of 0 in every instrument zone that has its own modulator, and a global zone covers its
-local zones. A modulator only in a preset zone is still added to the default modulator, because a preset zone can only
-add to the instrument. The `DMOD` of a SoundFont 2 file receives no CC 71 modulator. Thus the file is played as in other
-synthesizers that read `DMOD`.
+A SoundFont 2 file retains its own modulators when it is converted. A CC 71 to `initialFilterQ` modulator of a zone
+lowers the level together with the resonance, as in a SoundFont 2 synthesizer. Because the destination of this modulator
+differs from the destination of the default CC 71 modulator, it would be added to the default modulator in the extended
+conversion, and the zone would receive about twice the resonance range that the file specifies. The resonance step of
+the extended conversion (section 9.2) turns the default modulator off with an amount of 0 in every instrument zone that
+has its own modulator, and a global zone covers its local zones. A modulator only in a preset zone is still added to the
+default modulator, because a preset zone can only add to the instrument. The `DMOD` of a SoundFont 2 file receives no CC
+71 modulator. Thus the file is played as in other synthesizers that read `DMOD`.
 
 ### 10.4 Envelope Time Controllers
 
@@ -1711,62 +1861,60 @@ can read, change or replace in the same manner as any other modulator.
 The two curves are a compromise between the responses of General MIDI hardware. A bank that requires another response
 provides its own curves in `CURV` and its own modulators in `DMOD`.
 
-Because SoundFont 2 cannot store these modulators, the default modulators step of section 9.2 provides them for a
-converted file. If a file contains a CC 72, CC 73 or CC 75 modulator of its own, the file defines its own response and
-retains it. This also applies to CC 94 and the variation send.
+Because SoundFont 2 cannot store these modulators, the extended conversion (section 9.2) provides them for a converted
+file. If a file contains a CC 72, CC 73 or CC 75 modulator of its own, the file defines its own response and retains it.
+This also applies to CC 94 and the variation send.
 
-### 10.5 Pan Amount
-
-Because the pan source is bipolar, an amount of 500 reaches the ends of the `pan` range: -500 at a CC 10 value of 0 and
-500 at 127, with 64 at the center (section 7.2). The amount of 1000 of SoundFont 2 section 8.4.6 would reach the ends at
-a quarter and three quarters of the range of the controller. A real SoundBlaster card plays the response of the amount
-of 500.
-
-### 10.6 Velocity to Filter Cutoff
+### 10.5 Velocity to Filter Cutoff
 
 The Note-On Velocity to `initialFilterFc` default modulator of SoundFont 2 is omitted. Most SoundFont 2 synthesizers do
 not apply this modulator, and banks are designed accordingly. If this modulator is applied, quiet notes sound muffled.
 
-### 10.7 Brightness
+### 10.6 Brightness
 
-CC 74 changes the cutoff frequency by 4800 cents in each direction, which is four octaves down at 0 and four octaves up
-at 127. This is 75 cents per step below 64 and about 76 above 64, which is close to General MIDI hardware: a Yamaha XG
-engine changes the cutoff by about 75 cents per step, and a Roland GS engine by about 100 cents per step, less near the
-top of its range. Twice that range would close the filter far too early in a file that sweeps CC 74.
+CC 74 changes the cutoff frequency by about 4800 cents in each direction, which is four octaves down at 0 and almost
+four octaves up at 127. This is 75 cents per step, which is close to General MIDI hardware: a Yamaha XG engine changes
+the cutoff by about 75 cents per step, and a Roland GS engine by about 100 cents per step, less near the top of its
+range. Twice that range would close the filter far too early in a file that sweeps CC 74.
 
-### 10.8 Modulation Depth Range
+### 10.7 Modulation Depth Range
 
 GM2 defines RPN 5 as the depth of the modulation wheel vibrato. A synthesizer that scales the vibrato by itself has to
 guess which modulators of a bank are the vibrato. As a source, the range is part of the bank: the default modulator
 follows RPN 5, and a bank can use the range for another purpose or ignore it.
 
-The source reaches full scale at 16 semitones, and not at the 128 semitones that RPN 5 can express. Thus the amount that
-corresponds to 50 cents is 1600, a converted SoundFont 2 amount is multiplied by 32, and amounts up to 1023 fit a SHORT.
-GM2 recommends a range of at most 6 semitones.
+The source reaches its highest value at 16 semitones, and not at the 128 semitones that RPN 5 can express. Thus the
+amount that corresponds to 50 cents is 1600, a converted SoundFont 2 amount is multiplied by 32, and amounts up to 1023
+fit a SHORT. GM2 recommends a range of at most 6 semitones.
 
-### 10.9 Channel Pressure
+### 10.8 Channel Pressure
 
 The Channel Pressure to `vibLfoToPitch` default modulator of SoundFont 2 is omitted. The GM, GS and XG sound modules do
 not respond to the channel pressure with vibrato unless a file configures this response. Thus with this modulator, music
 created for these sound modules is played with a vibrato it never had. A bank that requires the vibrato adds the
 modulator to its `DMOD`.
 
-### 10.10 Filter Cutoff Range
+### 10.9 Filter Cutoff Range
 
 SoundFont 2 specifies that out-of-range values are replaced by the nearest realizable value (SoundFont 2 section 10.5),
 but it does not specify at which point. If `initialFilterFc` and its modulators were limited before the envelopes and
-the LFOs, a part of a downward modulator would be lost whenever the rest of the sum is greater than 13500. For example, a
-velocity curve that opens the filter beyond 13500 would cancel a CC 74 modulator that should close it, and the
+the LFOs, a part of a downward modulator would be lost whenever the rest of the sum is greater than 13500. For example,
+a velocity curve that opens the filter beyond 13500 would cancel a CC 74 modulator that should close it, and the
 Modulation Envelope would then start from 13500 rather than from the real sum. Limiting only the final cutoff frequency
 preserves every path of the sum. Because a cutoff above 20 kHz is not realizable in either case, it is limited once, at
 the end.
 
-### 10.11 Sample Containers
+### 10.10 Sample Containers
 
 SoundFont 2 stores all samples in one block of 16-bit data, with the lower 8 bits of 24-bit samples in another chunk.
 Compressed samples require addresses and loop points of another kind. With a container for every sample, there is one
 set of rules, each sample has its own format, and a WAV file provides 8-bit and floating point samples without a new
 definition.
+
+A FLAC stream is smaller than a WAV file and contains the same sample data points, whereas Ogg Vorbis changes them. FLAC
+is defined in version 4.0, because a reader that does not decode a container plays the sample as silence. Thus a type of
+container that is added in a later version cannot be heard in earlier readers, whereas an unknown generator or modulator
+is only ignored. A WAV file is still necessary for floating point samples, and can be written without an encoder.
 
 Because the sample rate of the container is ignored, an editor can retune a sample without changing its container. This
 also allows for formats that only support one sample rate.
@@ -1775,30 +1923,65 @@ A reader may pass a container to a general audio decoder without knowing the for
 also decodes containers and formats that this document does not define (section 6.3). The decoders of such formats do
 not all return the same sample data points. For example, MP3 decoders do not all remove the same delay at the beginning
 of the sample, which shifts the sample against its loop points. This is the reason why section 6.3 does not define these
-sample data points, and the reason for its rules on the containers that a writer stores.
+sample data points, and the reason for its rules on the containers that a writer stores. The same applies to a damaged
+FLAC or Ogg Vorbis stream, which some decoders reject and others decode in part.
 
 Because the length of each sample is contained in `xdta`, software knows the length before the sample is decoded and
 without knowing the format of the container. In addition, decoders do not all end a stream at the same sample data
 point, and the stored length gives every reader the same end.
 
-### 10.12 Form Type
+### 10.11 Form Type
 
 The earlier drafts used the form type `sfen`, which is also used by other formats. Thus a reader could not distinguish
 the files by their first bytes. `SFe4` indicates the format and its major version.
 
+### 10.12 Zones with an Invalid Index
+
+If the index of `instrument` or `sampleID` in a zone refers beyond the instruments or samples of the bank, only this
+zone cannot be played. Because every other zone remains usable, the zone is ignored, as SoundFont 2 already specifies
+for a zone, other than the first zone, that does not end in one of these generators. If the file were rejected, one
+invalid zone would make the entire bank unusable.
+
+### 10.13 The Required Flag of Generators
+
+If a generator is unknown to a SoundFont 2 reader, the reader ignores the generator and plays the zone without it. This
+is suitable for a generator that only changes the sound of a zone, but not for a generator that specifies when a zone is
+played, such as a generator for a round robin or a key switch. A reader that ignored only this generator would play all
+alternatives at once. If the required flag of the generator is set, a reader of an SFe file plays none of these zones.
+Thus no generator numbers have to be reserved in version 4.0.
+
+The required flag is not a part of the number, so that the creator of a bank can choose for each zone what an older
+reader does with the zone. For example, the flag is clear in the zone of the first sample of a round robin and set in
+all other zones. An older reader then plays the first sample each time. In the global zone, the required flag affects
+every zone. Thus an older reader plays one of the zones only if the global zone contains no such generator with the
+flag.
+
 ## 11. MIDI Behavior
 
 Because a bank author has to know the effect of a MIDI file on a bank, this section defines the part of the MIDI
-behavior that determines this effect. A synthesizer that plays an SFe file must follow all of it, except where a rule
-says "should" or "may". Everything else is left to the synthesizer: portamento, mono mode, the channel and master tuning
-and the tuning messages, velocity sensitivity, the effects and their parameters, the GS and XG controller routing,
-random panning and the master parameters (section 11.6.1).
+behavior that determines this effect. This section has a recommended part and a required part.
 
-A synthesizer may support MIDI features that this specification does not define, such as these. Such a feature may be
-enabled only by messages, values or settings that this specification does not define, or by the part of a defined
-message that this specification leaves undefined (the mono mode of CC 126, for example). A defined message must still do
-everything that this specification requires of it. If a MIDI file enables none of these features, it must be played
-exactly as required by this specification, with the synthesizer at its default settings.
+The recommended part consists of the following:
+
+- the messages that set the mode (section 11.1)
+- rule 3 of section 11.2.3, which selects another preset if there is no exact match
+- the non-registered parameters that set a controller (section 11.4)
+- the System Exclusive messages of section 11.6
+
+A synthesizer that plays an SFe file should support the recommended part. If the synthesizer supports a message of the
+recommended part, it must process the message exactly as specified, and in every mode, with the exception of the
+non-registered parameters in GM mode (section 11.4). All other rules of this section are the required part, which a
+synthesizer that plays an SFe file must follow, except where a rule says "should" or "may". A synthesizer that supports
+no message that sets the mode remains in GS, the initial mode, and the rules for the other modes do not apply to it.
+
+Everything that neither this section nor SoundFont 2 specifies is not defined (section 2.1): portamento, mono mode, the
+channel and master tuning and the tuning messages, velocity sensitivity, the effects and their parameters, the GS and XG
+controller routing, random panning and the master parameters (section 11.6.1).
+
+A synthesizer may support MIDI features that are not defined, such as these. Such a feature may be enabled only by
+messages, values or settings that are not defined, or by the part of a defined message that is not defined (the mono
+mode of CC 126, for example). A defined message must still do everything that is required of it. If a MIDI file enables
+none of these features, it must be played exactly as required, with the synthesizer at its default settings.
 
 The effects sends of a voice on a drum channel are not defined by SFe 4.0. Because GS and XG devices set these sends for
 each key of a drum kit, a synthesizer may change the reverb, chorus and variation sends of such a voice for each key,
@@ -1810,20 +1993,19 @@ pan, for example) follows the extension clause.
 >
 > The parameters of single drum keys are planned for SFe 4.1.
 
-A synthesizer must receive every channel message of this section in every mode, and must process every System Exclusive
-message of this section that the synthesizer receives as specified, with the exception that in GM mode the synthesizer
-ignores the bank selects, the non-registered parameters and every GS and XG System Exclusive message of this section
-other than the mode messages of section 11.1, as General MIDI devices do. Which System Exclusive messages a synthesizer
-receives, for example by their device ID or checksum, is not defined. "Channel 10" indicates the tenth channel of every
-group of 16 channels. In the byte lists, `dd` is the device ID, `n` is a device number and `cs` is the Roland checksum:
-128 minus the sum of the address and data bytes modulo 128, and 0 if that sum is a multiple of 128.
+A synthesizer must receive every channel message of the required part in every mode, with the exception that in GM mode
+the synthesizer ignores CC 0, CC 32 and every non-registered parameter, as most General MIDI devices do. Which device
+IDs a synthesizer accepts, and whether it accepts a System Exclusive message with an incorrect checksum, is not defined.
+"Channel 10" indicates the tenth channel of every group of 16 channels. In the byte lists, `dd` is the device ID, `n` is
+a device number and `cs` is the Roland checksum: 128 minus the sum of the address and data bytes modulo 128, and 0 if
+that sum is a multiple of 128.
 
 ### 11.1 Modes
 
 A synthesizer is in one of four modes: GM, GS, GM2 or XG. It starts in GS. The mode determines how presets are selected
-(section 11.2), the effect of the part mode messages (section 11.6) and what GM ignores. The mode also determines the
-default part mode value of channel 10 (section 11.6) and, in XG, the drum part protection of channel 10 (section
-11.2.2). The following messages set the mode, and each of these messages is a system reset:
+(section 11.2), the effect of the part mode messages (section 11.6), what GM ignores and, in XG, the drum part
+protection of channel 10 (section 11.2.2). A synthesizer should support the following messages, which set the mode. Each
+of these messages is a system reset:
 
 | Message                | Bytes                              | Mode |
 | ---------------------- | ---------------------------------- | ---- |
@@ -1831,7 +2013,7 @@ default part mode value of channel 10 (section 11.6) and, in XG, the drum part p
 | GM System Off          | `F0 7E dd 09 02 F7`                | GS   |
 | GM2 System On          | `F0 7E dd 09 03 F7`                | GM2  |
 | GS Reset               | `F0 41 dd 42 12 40 00 7F 00 41 F7` | GS   |
-| GS Exit                | `F0 41 dd 42 12 40 00 7F 7F 42 F7` | GM   |
+| GS Exit                | `F0 41 dd 42 12 40 00 7F 7F 42 F7` | GS   |
 | GS System Mode Set     | `F0 41 dd 42 12 00 00 7F 0m cs F7` | GS   |
 | XG System On           | `F0 43 1n 4C 00 00 7E 00 F7`       | XG   |
 | XG All Parameter Reset | `F0 43 1n 4C 00 00 7F 00 F7`       | XG   |
@@ -1839,8 +2021,9 @@ default part mode value of channel 10 (section 11.6) and, in XG, the drum part p
 In the GS System Mode Set message, `m` is 0 for MODE-1 or 1 for MODE-2. Both values set the mode to GS and reset the
 synthesizer as described below. Any other value is ignored.
 
-A system reset stops every voice (a synthesizer may terminate the voices immediately or let them release), sets every
-channel to the state of sections 11.2.2, 11.3 and 11.4, and sets the part mode value of section 11.6 to its default.
+A system reset stops every voice (a synthesizer may terminate the voices immediately or let them release) and sets every
+channel to the state of sections 11.2.2, 11.3 and 11.4. When a synthesizer starts, every channel must be in the state
+that a system reset sets, also in a synthesizer that supports none of these messages.
 
 ### 11.2 Preset Selection
 
@@ -1881,8 +2064,10 @@ files form one list, ordered as above, and every rule of this section applies to
 
 A channel has a program, a bank MSB, a bank LSB and a drum flag. When CC 0 or CC 32 is received, only its value is
 stored. When a Program Change is received, the program is stored and a preset is selected from the four values and the
-mode of the synthesizer. A system reset selects a preset again, and a part mode message may select a preset (section
-11.6).
+mode of the synthesizer. A preset is also selected when a synthesizer starts and on a system reset. If no file is loaded
+when a synthesizer starts, this preset is selected when the first file is loaded. The effect of messages that are
+received before the first file is loaded, and the effect of a later change of the loaded files, are not defined. A part
+mode message may also select a preset (section 11.6).
 
 A channel is a drum channel if and only if its selected preset is a drum preset, regardless of its drum flag. Because a
 channel without a selected preset plays nothing, this specification does not specify whether such a channel is a drum
@@ -1892,30 +2077,31 @@ The mode of the synthesizer (section 11.1) determines how the four values are us
 
 | Mode | Default bank MSB | The variation is chosen by     | A drum channel is chosen by              |
 | ---- | ---------------- | ------------------------------ | ---------------------------------------- |
-| GM   | 0                | nothing, the bank remains 0    | the drum flag, on channel 10             |
+| GM   | 0                | as in GS, but only by SysEx    | the drum flag, on channel 10 or by SysEx |
 | GS   | 0                | the bank MSB, the LSB is a map | the drum flag, on channel 10 or by SysEx |
 | GM2  | 121              | the bank LSB                   | the bank MSB 120 or 127                  |
 | XG   | 0                | the bank LSB                   | the bank MSB 127 or 120                  |
 
-- In GM, CC 0 and CC 32 are ignored. Thus the bank MSB and the bank LSB of a request are always 0. In all other
-  respects, GM follows the rules of GS.
+- In GM, CC 0 and CC 32 are ignored. Thus the bank MSB and the bank LSB remain 0 unless a System Exclusive message of
+  section 11.6 sets them. In all other respects, GM follows the rules of GS.
 - The drum bank MSB is 127 in XG and 120 in GM2.
-- On a system reset, every channel receives program 0, bank LSB 0 and the default bank MSB of the mode. Channel 10 of
-  every group of 16 channels is the drum channel: in GM and GS, its drum flag is set, and in XG and GM2, its drum flag
-  is clear and its bank MSB is the drum bank MSB of the mode. The drum flag of every other channel is clear. In XG and
-  GM2, rule 1 of section 11.2.3 only guards against a drum flag that is set in another manner.
-- On XG channel 10, a melodic part mode value must be ignored and not stored (section 11.6), and so must a CC 0 message
-  with a bank MSB other than 120, 126 and 127. This is the drum part protection of XG devices, which keeps channel 10 on
-  the drum banks. If a request has the bank MSB 126 and an exact match, that preset is played. Because that preset is
-  melodic, the channel is then not a drum channel. If a request has the bank MSB 126 and no exact match, it belongs to
-  the list of rule 3.2 of section 11.2.3 and not to the list of rule 3.3. Thus it should receive a drum preset whenever
-  the file contains one. A synthesizer that selects a fallback here should not select a melodic preset while the file
-  contains a drum preset. In GM2, channel 10 can become melodic: a bank MSB other than 120 and 127, such as 121, makes
-  it melodic in the same manner as any other channel.
+- When a synthesizer starts and on a system reset, every channel receives program 0, bank LSB 0 and the default bank MSB
+  of the mode. Channel 10 of every group of 16 channels is the drum channel: in GM and GS, its drum flag is set, and in
+  XG and GM2, its drum flag is clear and its bank MSB is the drum bank MSB of the mode. The drum flag of every other
+  channel is clear. In XG and GM2, rule 1 of section 11.2.3 only guards against a drum flag that is set in another
+  manner.
+- On XG channel 10, a melodic part mode value must be ignored (section 11.6), and a CC 0 message with a bank MSB other
+  than 120, 126 and 127 must be ignored and not stored. This is the drum part protection of XG devices, which keeps
+  channel 10 on the drum banks. If a request has the bank MSB 126 and an exact match, that preset is played. Because
+  that preset is melodic, the channel is then not a drum channel. If a request has the bank MSB 126 and no exact match,
+  it belongs to the list of rule 3.2 of section 11.2.3 and not to the list of rule 3.3. Thus it should receive a drum
+  preset whenever the file contains one. A synthesizer that selects a fallback here should not select a melodic preset
+  while the file contains a drum preset. In GM2, channel 10 can become melodic: a bank MSB other than 120 and 127, such
+  as 121, makes it melodic in the same manner as any other channel.
 - A synthesizer may allow the user to turn off the drum part protection of XG channel 10, as XG devices do. The drum
   part protection is on by default. If it is off, channel 10 accepts the messages above in the same manner as any other
   channel, and the rules above about the bank MSB 126 on XG channel 10 do not apply to it.
-- In GS (GM ignores the bank selects), on a channel whose drum flag is clear, a bank MSB of 120 or 127 selects an XG
+- In GM and GS, on a channel whose drum flag is clear, a bank MSB of 120 or 127 selects an XG
   drum preset only by an exact match (rule 2), and only in a file that passes the XG test. A channel whose drum flag is
   set may fall back to an XG drum preset (rule 3.1). In XG and GM2, the drum flag is not used.
 
@@ -1999,14 +2185,10 @@ program, the bank MSB and the bank LSB of the channel remain as requested, with 
 
 ### 11.3 Controllers
 
-Every MIDI controller, with the exception of the illegal controllers of section 7.4, is a 7-bit modulator source. The
-controllers 33 to 63, which MIDI 1.0 defines as the LSBs of the controllers 1 to 31, are not combined with the
-controllers 1 to 31: each of the controllers 33 to 63, with the exception of 38, is a separate source, and a message for
-one controller of such a pair never changes the value of the other. MIDI files almost never send these LSBs for
-modulation, and a modulator that requires a finer control can use one of them as its own source. The data entry (CC 6
-with CC 38, section 11.4) and the bank select (CC 0 with CC 32, section 11.2.2) do use their LSB. None of these four
-controllers is a modulator source, because SoundFont 2 section 8.2.1 lists them among the illegal controllers (section
-7.4).
+Every MIDI controller, with the exception of the illegal and reserved controllers of section 7.4, is a 7-bit modulator
+source. The value of a modulator source is never combined with the value of an LSB controller. The data entry (CC 6 with
+CC 38, section 11.4) and the bank select (CC 0 with CC 32, section 11.2.2) do use their LSB. None of these four
+controllers is a modulator source (section 7.4).
 
 A bank is created for a known initial state: a bipolar modulator from CC 74 leaves the cutoff frequency unchanged only
 if CC 74 starts at 64. Thus a synthesizer must assign the following values to the modulator sources when it starts and
@@ -2030,7 +2212,7 @@ on a system reset:
 | CC 83      | General Purpose Controller 8 | 64      |
 | CC 91      | Reverb Send                  | 40      |
 
-The default of every other controller that can be a modulator source is 0, including the controllers 33 to 63.
+The default of every other controller that can be a modulator source is 0.
 
 The defaults of the other sources are as follows:
 
@@ -2049,9 +2231,20 @@ The defaults of the other sources are as follows:
 
 ### 11.4 Registered Parameters
 
-A registered parameter is selected with CC 101 (MSB) and CC 100 (LSB) and set with the data entry, CC 6 (MSB) and CC 38
-(LSB). The data value is `v = msb * 128 + lsb`. When either of the two data entry controllers is received, the data
-entry is applied with the stored value of the other controller.
+This section defines only the parameters of the two tables below. A registered parameter is selected with CC 101 (MSB)
+and CC 100 (LSB), and a non-registered parameter is selected with CC 99 (MSB) and CC 98 (LSB). The data entry, CC 6
+(MSB) and CC 38 (LSB), sets the parameter that was selected last, registered or non-registered. When one of the
+parameters below is selected, the stored data entry, MSB and LSB, is set to 0.
+
+When CC 98 or CC 99 is received, no registered parameter is selected any longer, even if the synthesizer does not
+support the non-registered parameter. Thus a data entry for the non-registered parameter never changes a registered
+parameter.
+
+In GM, every non-registered parameter, including one that is not listed below, is still selected in this manner, and a
+data entry for it then has no effect.
+
+The registered parameters are as follows. The data value is `v = msb * 128 + lsb`. When either of the two data entry
+controllers is received, the parameter is set with the stored value of the other controller.
 
 | RPN (MSB, LSB) | Name                    | Value                                                        | Default     |
 | -------------- | ----------------------- | ------------------------------------------------------------ | ----------- |
@@ -2061,19 +2254,13 @@ entry is applied with the stored value of the other controller.
 
 - (1) The Pitch Wheel Sensitivity has no maximum other than the limit of its source (section 7.2). A data LSB greater
   than 99 still adds that number of cents.
-- The Null parameter is 0x7F, 0x7F. Every parameter number that the table does not list is not defined by this
-  specification (section 11), including the channel fine and coarse tuning (0x00, 0x01 and 0x00, 0x02).
 - The Pitch Wheel Sensitivity and the Modulation Depth Range are modulator sources (section 7.2). They have no
   effect other than through the modulators of the bank.
-- When a registered or non-registered parameter is selected, the stored data entry, MSB and LSB, is set to 0. A data
-  entry sets the parameter that was selected last, registered or non-registered. In GM, a non-registered parameter is
-  still selected in this manner, and a data entry for it then has no effect.
-- The data increment and decrement (CC 96 and CC 97) are not defined here.
-- A synthesizer may implement the non-registered parameters of SoundFont 2 section 9.6. If it does, these parameters
-  address every generator of section 7.1 by its number, including the SFe generators.
+- The channel fine and coarse tuning (0x00, 0x01 and 0x00, 0x02) and the data increment and decrement (CC 96 and CC 97)
+  are not defined.
 
-The following non-registered parameters, selected with CC 99 (MSB) and CC 98 (LSB), set a controller. The data MSB
-becomes the value of the controller:
+A synthesizer should support the following non-registered parameters, which set a controller. When the data entry MSB
+(CC 6) is received, its value becomes the value of the controller. The data entry LSB (CC 38) has no effect:
 
 | NRPN (MSB, LSB) | Controller           |
 | --------------- | -------------------- |
@@ -2108,41 +2295,45 @@ controller. CC 120 to 127 are not modulator sources (section 7.4).
   while the sustain pedal is down.
 - A voice whose `ignoreNoteOff` value is 1 is not held by the sustain pedal.
 - Reset All Controllers follows the MIDI recommended practice RP-015. It sets the pitch wheel to its center, the channel
-  and poly pressure to 0, CC 1 and CC 33 to 0, CC 11 to 127 and CC 43 to 0, CC 64 to 67 to 0 and the selected parameter
-  numbers to null. It does not change the bank selects, the program, CC 7, CC 10, CC 70 to 79, CC 91 to 95 or the values
-  set through registered parameters. Every other controller also retains its value, as in GS and XG devices and as
-  allowed by RP-015 if it is documented. If Reset All Controllers lowers CC 64 below 64, the voices held by the sustain
-  pedal are released, as with a CC 64 message.
+  and poly pressure to 0, CC 1 to 0, CC 11 to 127, CC 64 to 67 to 0 and the selected parameter numbers to null. It does
+  not change the bank selects, the program, CC 7, CC 10, CC 70 to 79, CC 91 to 95 or the values set through registered
+  or non-registered parameters. Every other controller also retains its value, as in GS and XG devices and as allowed by
+  RP-015 if it is documented. If Reset All Controllers lowers CC 64 below 64, the voices held by the sustain pedal are
+  released, as with a CC 64 message.
 - CC 0, CC 32, CC 6, CC 38 and CC 98 to 101 are described in sections 11.2 and 11.4. Portamento (CC 5, CC 65 and CC 84),
   the sostenuto pedal (CC 66) and the data increment and decrement (CC 96 and CC 97) are not defined here and are left
   to the synthesizer. As far as this specification defines, every other controller acts only through the modulators of
   the bank.
+- SoundFont 2 section 9.2, which SoundFont 2 does not consider to be part of its specification, describes CC 66 as the
+  soft pedal and CC 67 as the sostenuto pedal. MIDI 1.0 defines them the other way round, and this specification follows
+  MIDI 1.0: CC 66 is the sostenuto pedal and CC 67 is the soft pedal (section 7.3).
 
 ### 11.6 System Exclusive Aliases
 
-The following messages have the same effect as a channel message. A synthesizer must treat each of these messages
-exactly as the message or parameter it stands for. Thus, if the synthesizer receives such a message, a value sent in
+The following messages have the same effect as a channel message. A synthesizer should support these messages, and must
+treat each of these messages that it supports exactly as the message or parameter it stands for. Thus a value sent in
 either manner results in the same sound. The value 0 of the two part pan messages is not defined (section 11.6.4).
+
+The messages that stand for CC 0 and CC 32 (TONE NUMBER, TONE MAP NUMBER, BANK SELECT MSB and BANK SELECT LSB) are an
+exception in GM. GM ignores the two controllers, but not these messages. Thus these messages set the bank MSB or the
+bank LSB of the channel in GM as well, and a Program Change then uses the bank of the channel.
 
 An alias of a registered parameter sets the value of that parameter directly, and BEND PITCH CONTROL sets it with 0
 cents. Such an alias does not change which parameter is selected, and does not affect the stored data entry. Thus a
-later data entry still sets the parameter that was selected with CC 101 and CC 100.
+later data entry still sets the parameter that was selected last.
 
 A GS message consists of `F0 41 dd 42 12`, three address bytes, the data and `cs F7`. An XG message consists of
 `F0 43 1n 4C`, three address bytes, the data and `F7`. This section only defines a message that begins at a listed
 address and contains the data of that one parameter. A message that begins within a parameter, or that contains data for
 several parameters, is not defined here.
 
-The part mode is the same for both sets of part parameters. A channel has one part mode value: 0 indicates melodic, and
-any other value indicates drum. GS USE FOR RHYTHM PART (section 11.6.2) and XG PART MODE (section 11.6.3) both set this
-value, in GS, GM2 and XG (GM ignores both messages). Thus the last of the two messages determines the value. After a
-system reset, the value is 0, except on channel 10, where it is 2 in XG and 1 in the other modes. The effect of a
-message after its value is stored depends on the mode:
+GS USE FOR RHYTHM PART (section 11.6.2) and XG PART MODE (section 11.6.3) are the part mode messages. In every mode,
+both messages have the same effect. The data byte is the part mode value: 0 indicates melodic, and any other value
+indicates drum. The part mode value is not stored. Thus a message that repeats the value of an earlier message still has
+its effect, which depends on the mode:
 
-- In GS, if the value differs from the value stored before the message, or if the drum flag that the new value implies
-  (set for a drum value, clear for a melodic value) differs from the drum flag of the channel, the drum flag is set or
-  cleared accordingly, the bank MSB and the bank LSB become 0, and the channel stores program 0 and selects it. A
-  message that changes neither does not select again.
+- In GM and GS, the drum flag is set for a drum value and cleared for a melodic value, the bank MSB becomes 0 and the
+  bank LSB remains unchanged. The channel then stores program 0 and selects it.
 - In XG and GM2, the drum flag is cleared. A drum value sets the bank MSB to the drum bank MSB of the mode unless the
   bank MSB is already 120 or 127, and a melodic value sets the bank MSB to the default bank MSB of the mode. The bank
   LSB remains unchanged. Then:
@@ -2151,8 +2342,7 @@ message after its value is stored depends on the mode:
       channel is selected again.
     - Whether a channel without a selected preset (section 11.2.3) was a drum channel before the message is not
       defined.
-- On XG channel 10, a melodic value must be ignored and not stored while the drum part protection is on (section
-  11.2.2).
+- On XG channel 10, a melodic value must be ignored while the drum part protection is on (section 11.2.2).
 
 #### 11.6.1 Master Parameters
 

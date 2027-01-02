@@ -46,7 +46,7 @@ export const GEN_79 = defineTest({
     section: "7.1",
     description:
         "The reference tone. Then the `sine` with `modLfoToAmplitude` 500 at 2 Hz and a unipolar linear modulator from CC 16 to `modLfoWaveform` with the amount 4, with CC 16 at 0, 56, 88 and 127.",
-    pass: "The tremolo is a triangle, a sawtooth, a sine and a square: 0, 1.75, 2.76 and 4 give 0, 1, 2 and 3 (truncated toward zero, and 4 clamped to the range). Rounding would give a sine, a square and a square.",
+    pass: "The tremolo is a triangle, a sawtooth, a sine and a square: 0, 1.75, 2.75 and 3.97 give 0, 1, 2 and 3 (truncated toward zero). Rounding would give a sine, a square and a square.",
     length: 5,
     bank: (b) => [
         b.reference(),
@@ -581,7 +581,7 @@ export const GEN_91 = defineTest({
     section: "7.1",
     description:
         "The reference tone. Then the `sine` with the Note-On Velocity to `gain` with -240 and a constant modulator of 21 to `velocity`. Then the `sine` with the Note-On Key Number to `gain` with -240 and a constant modulator of 21 to `keynum`. Key 69, velocity 127.",
-    pass: "The second note is 24 dB below the reference (velocity 127) and the third 13 dB below it (key 69). Both constant modulators are ignored. A synthesizer that applied them would read velocity or key 20 (the default -1 plus 21), 3.8 dB down.",
+    pass: "The second note is 23.8 dB below the reference (velocity 127) and the third 12.9 dB below it (key 69). Both constant modulators are ignored. A synthesizer that applied them would read velocity or key 20 (the default -1 plus 21), 3.8 dB down.",
     length: 3,
     bank: (b) => [
         b.reference(),

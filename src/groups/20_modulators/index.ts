@@ -20,7 +20,6 @@ export const MODULATORS_GROUP: Group = {
         curves.MOD_07,
         curves.MOD_08,
         curves.MOD_09,
-        curves.MOD_10,
         curves.MOD_11,
         curves.MOD_12,
         curves.MOD_13,

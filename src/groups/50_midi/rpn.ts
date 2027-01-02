@@ -123,7 +123,7 @@ export const MID_10 = defineTest({
     section: "11.4",
     description:
         "RPN 0 selected with a data entry MSB of 4. Then the NRPN for CC 74 (1, 32) selected with a data entry MSB of 100. Then the CC 74 test note and the Pitch Wheel Sensitivity test note.",
-    pass: "The CC 74 test note plays 1828.5 cents up (CC 74 at 100) and the sensitivity test note 100 cents up (still 4 semitones): the NRPN got the second data entry and the RPN kept its value.",
+    pass: "The CC 74 test note plays 1800 cents up (should, CC 74 at 100) and the sensitivity test note 100 cents up (still 4 semitones): the NRPN got the second data entry and the RPN kept its value. A synthesizer without this NRPN plays the first note 440 Hz, and must still play the second one 100 cents up.",
     length: 1,
     bank: (b) => ({
         cc74: testPresets(b).cc.get(74)!,
@@ -169,7 +169,7 @@ export const MID_11 = defineTest({
     section: "11.4",
     description:
         "For each of the eight NRPNs (1, 8), (1, 9), (1, 10), (1, 32), (1, 33), (1, 99), (1, 100) and (1, 102): the NRPN with a data entry MSB of 90 and the test note of its controller. Then the controller set back to 64, the controller itself sent at 90, and the test note.",
-    pass: "Each pair plays the same pitch, 1320.7 cents up (90): the NRPN sets CC 76, 77, 78, 74, 71, 73, 75 and 72 to its data MSB.",
+    pass: "Each pair plays the same pitch, 1300 cents up (90) (should): the NRPN sets CC 76, 77, 78, 74, 71, 73, 75 and 72 to its data MSB.",
     length: 8,
     bank: (b) =>
         NRPNS.map(([, controller]) => testPresets(b).cc.get(controller)!),
@@ -197,5 +197,37 @@ export const MID_11 = defineTest({
                 ccCents(controller, 90)
             );
         }
+    }
+});
+
+export const MID_25 = defineTest({
+    id: "MID-25",
+    title: "The data entry LSB does not set a controller",
+    section: "11.4",
+    description:
+        "CC 74 at 80. Then the NRPN for CC 74 (1, 32) selected with only a data entry LSB (CC 38) of 50, and the CC 74 test note. Then a data entry MSB (CC 6) of 100, without selecting the NRPN again, and the test note.",
+    pass: "The first test note plays 800 cents up (CC 74 still at 80) and the second 1800 cents up (should, CC 74 at 100): only the data entry MSB sets the controller. A synthesizer that applies the LSB with the stored MSB of 0 plays the first note 3200 cents down.",
+    length: 1,
+    bank: (b) => testPresets(b).cc.get(74)!,
+    midi: (m, preset) => {
+        m.cc(0, 0, 74, 80);
+        m.cc(0.02, 0, 99, 0x01);
+        m.cc(0.02, 0, 98, 0x20);
+        m.cc(0.02, 0, 38, 50);
+        testNote(m, 0.05, preset);
+        m.cc(0.5, 0, 6, 100);
+        testNote(m, 0.55, preset);
+    },
+    verify: (r) => {
+        r.cents(
+            "after the LSB alone, in cents",
+            testNotePitch(r, 0.05),
+            ccCents(74, 80)
+        );
+        r.cents(
+            "after the MSB, in cents",
+            testNotePitch(r, 0.55),
+            ccCents(74, 100)
+        );
     }
 });

@@ -8,10 +8,14 @@ import { sevenBitX } from "../../framework/spec_math";
 import { defineTest, type Group } from "../../framework/types";
 import {
     EXTENDED_FLAG,
+    INST_SIZE,
     NAME_SIZE,
     PHDR_SIZE,
+    readCurves,
     setDword,
+    SHDR_SIZE,
     withoutLastRecord,
+    writeCurves,
     XMOD_SIZE
 } from "../../framework/records";
 import {
@@ -237,30 +241,102 @@ const SHORT_NAME = "CON-20 short";
 const XDTA_GARBAGE = "not part of the name";
 
 /**
- * The name field of a `phdr` record as text, up to its first zero byte.
+ * The index of the record whose name field holds the text, in `phdr`, `inst` or `shdr`.
  */
-function recordName(data: Uint8Array, index: number) {
-    const field = data.subarray(
-        index * PHDR_SIZE,
-        index * PHDR_SIZE + NAME_SIZE
-    );
-    const end = field.indexOf(0);
-    return String.fromCodePoint(
-        ...(end === -1 ? field : field.subarray(0, end))
-    );
+function findName(data: Uint8Array, size: number, name: string) {
+    for (let i = 0; i < data.length / size; i++) {
+        const field = data.subarray(i * size, i * size + NAME_SIZE);
+        const end = field.indexOf(0);
+        const text = String.fromCodePoint(
+            ...(end === -1 ? field : field.subarray(0, end))
+        );
+        if (text === name) return i;
+    }
+    throw new Error(`No record is named "${name}"`);
 }
 
 const CON_20 = defineTest({
     id: "CON-20",
     title: "Names continued in xdta",
     section: "5.5",
-    description: `Two presets of the \`sine\`. One is named "${LONG_NAME}": its first 20 characters fill the \`pdta\` name and the rest is in \`xdta\`. The other is named "${SHORT_NAME}", which ends with a zero byte in \`pdta\`, and its \`xdta\` name field holds "${XDTA_GARBAGE}" anyway. Both play 440 Hz.`,
-    pass: `The preset list shows "${LONG_NAME}" and "${SHORT_NAME}": the \`xdta\` half is appended only when the \`pdta\` half fills all 20 characters with no zero byte. A reader that always appends it shows "${SHORT_NAME}${XDTA_GARBAGE}", and one that ignores \`xdta\` shows "${LONG_NAME.slice(0, 20)}".`,
+    description: `Two presets of the \`sine\`. One is named "${LONG_NAME}": its first 20 bytes fill the \`pdta\` name and the rest is in \`xdta\`. The other is named "${SHORT_NAME}", which ends with a zero byte in \`pdta\`, and its \`xdta\` name field holds "${XDTA_GARBAGE}" anyway. Both play 440 Hz.`,
+    pass: `The preset list shows "${LONG_NAME}" and "${SHORT_NAME}": the \`xdta\` half is appended only when the \`pdta\` half fills all 20 bytes with no zero byte. A reader that always appends it shows "${SHORT_NAME}${XDTA_GARBAGE}", and one that ignores \`xdta\` shows "${LONG_NAME.slice(0, 20)}".`,
     length: 2,
     bank: (b) => [
         b.preset({ name: LONG_NAME, zones: [{ sample: b.sample("sine") }] }),
         b.preset({ name: SHORT_NAME, zones: [{ sample: b.sample("sine") }] })
     ],
+    midi: (m, presets) => m.steps(presets)
+});
+
+/**
+ * The names of CON-34. The bank is written with the placeholder, and the patch puts the UTF-8 bytes of the name into
+ * both halves. The first name has a character that is divided between them, since its bytes are 20 to 22.
+ */
+const SPLIT_NAME = "CON-34 Grand piano ♪ für Flöte";
+const FULL_NAME = "CON-34 forty bytes, no zero after it: é";
+const UTF8_NAMES: {
+    chunk: "phdr" | "inst" | "shdr";
+    size: number;
+    placeholder: string;
+    name: string;
+}[] = [
+    {
+        chunk: "phdr",
+        size: PHDR_SIZE,
+        placeholder: "CON-34 split",
+        name: SPLIT_NAME
+    },
+    {
+        chunk: "phdr",
+        size: PHDR_SIZE,
+        placeholder: "CON-34 full",
+        name: FULL_NAME
+    },
+    {
+        chunk: "inst",
+        size: INST_SIZE,
+        placeholder: "CON-34 inst",
+        name: "Instrument für Flöte ♪"
+    },
+    {
+        chunk: "shdr",
+        size: SHDR_SIZE,
+        placeholder: "sine",
+        name: "Ton für Flöte, 440 Hz ♪"
+    }
+];
+const UTF8_CURVE = "Kurve für Flöte ♪";
+
+/**
+ * A preset name with a Latin-1 "ö", which is not valid UTF-8, and what a reader shows for it.
+ */
+const INVALID_PLACEHOLDER = "CON-34 invalid";
+const INVALID_NAME = "CON-34 Fl\u00F6te";
+const INVALID_SHOWN = "CON-34 Fl\uFFFDte";
+
+const CON_34 = defineTest({
+    id: "CON-34",
+    title: "UTF-8 names",
+    section: "5.4, 5.5, 5.6",
+    description: `Three presets of the \`sine\`, which all play 440 Hz. The first is named "${SPLIT_NAME}". The three bytes of its "♪" are divided between \`pdta\` and \`xdta\`. The second is named "${FULL_NAME}", which fills all 40 bytes, so no zero byte follows it. In the third, the "ö" of "Flöte" is the single byte 0xF6, which is not valid UTF-8. An instrument is named "${UTF8_NAMES[2].name}", the sample "${UTF8_NAMES[3].name}" and a curve that no modulator uses "${UTF8_CURVE}".`,
+    pass: `The first two presets, the instrument, the sample and the curve have the names above. The third preset is shown as "${INVALID_SHOWN}" (should), and the bank still loads. A reader that decodes the two halves separately shows wrong characters in place of the "♪" of the first preset. A reader that reads every byte as one character shows wrong characters in all names but the third. One that shows "${INVALID_NAME}" reads that name as Latin-1, which section 9.2 recommends only for SoundFont 2 files.`,
+    length: 3,
+    bank: (b) => {
+        b.curve(
+            [
+                [0, 0],
+                [16_384, 16_384]
+            ],
+            "CON-34 curve"
+        );
+        const inst = b.instrument("CON-34 inst", [
+            { sample: b.sample("sine") }
+        ]);
+        return ["CON-34 split", "CON-34 full", INVALID_PLACEHOLDER].map(
+            (name) => b.preset({ name, zones: inst })
+        );
+    },
     midi: (m, presets) => m.steps(presets)
 });
 
@@ -279,12 +355,7 @@ export const XDTA_GROUPS: Group[] = [
             const pdta = riff.find("LIST:pdta/phdr").data;
             const xdta = riff.find("LIST:INFO/LIST:xdta/phdr");
             const data = new Uint8Array(xdta.data);
-            const count = pdta.length / PHDR_SIZE;
-            let index = -1;
-            for (let i = 0; i < count; i++)
-                if (recordName(pdta, i) === SHORT_NAME) index = i;
-            if (index === -1)
-                throw new Error("CON-20: the short preset name is not in phdr");
+            const index = findName(pdta, PHDR_SIZE, SHORT_NAME);
             const bytes = [...XDTA_GARBAGE].map((c) => c.codePointAt(0) ?? 0);
             data.set(bytes.slice(0, NAME_SIZE), index * PHDR_SIZE);
             xdta.setData(data);
@@ -298,6 +369,67 @@ export const XDTA_GROUPS: Group[] = [
                         `CON-20: no preset named "${name}" (${names.join(", ")})`
                     );
             return problems;
+        }
+    }),
+    readerGroup({
+        number: 100,
+        slug: "names-utf8",
+        title: "UTF-8 names",
+        sections: "5.4 to 5.6",
+        intro: "A bank whose presets, instrument, sample and curve have names with characters outside ASCII.",
+        test: CON_34,
+        patch: (riff) => {
+            const setName = (
+                chunk: string,
+                size: number,
+                placeholder: string,
+                bytes: Uint8Array
+            ) => {
+                const main = riff.find(`LIST:pdta/${chunk}`);
+                const extended = riff.find(`LIST:INFO/LIST:xdta/${chunk}`);
+                const offset = findName(main.data, size, placeholder) * size;
+                for (const [i, half] of [main, extended].entries()) {
+                    const field = new Uint8Array(NAME_SIZE);
+                    field.set(
+                        bytes.subarray(i * NAME_SIZE, (i + 1) * NAME_SIZE)
+                    );
+                    const data = new Uint8Array(half.data);
+                    data.set(field, offset);
+                    half.setData(data);
+                }
+            };
+            for (const n of UTF8_NAMES)
+                setName(
+                    n.chunk,
+                    n.size,
+                    n.placeholder,
+                    new TextEncoder().encode(n.name)
+                );
+            setName(
+                "phdr",
+                PHDR_SIZE,
+                INVALID_PLACEHOLDER,
+                Uint8Array.from(INVALID_NAME, (c) => c.codePointAt(0)!)
+            );
+            const curv = riff.find("LIST:INFO/CURV");
+            const { curves } = readCurves(curv.data);
+            curves[0].name = UTF8_CURVE;
+            curv.setData(writeCurves(curves));
+        },
+        checkLoaded: (bank) => {
+            const loaded = {
+                phdr: bank.presets,
+                inst: bank.instruments,
+                shdr: bank.samples,
+                curve: bank.customCurves
+            };
+            return [
+                ...UTF8_NAMES,
+                { chunk: "phdr" as const, name: INVALID_SHOWN },
+                { chunk: "curve" as const, name: UTF8_CURVE }
+            ]
+                .filter((n) => loaded[n.chunk].every((e) => e.name !== n.name))
+                .map((n) => `CON-34: no ${n.chunk} record named "${n.name}"`);
         }
     }),
     readerGroup({

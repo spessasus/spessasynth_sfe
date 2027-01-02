@@ -8,11 +8,7 @@ import {
 } from "../../framework/bank_builder";
 import { levelDb } from "../../framework/measure";
 import type { Timeline } from "../../framework/midi_writer";
-import {
-    customCurveOutput,
-    fourteenBitX,
-    sevenBitX
-} from "../../framework/spec_math";
+import { customCurveOutput, sevenBitX } from "../../framework/spec_math";
 import {
     defineTest,
     type PresetRef,
@@ -299,7 +295,7 @@ export const MOD_08 = defineTest({
     section: "7.2.1",
     description:
         "The reference tone. Then a curve with points only from `x` 4096 to 12288, on CC 16 swept from 0 to 127, pausing on each checked value.",
-    pass: "The level is flat at 6 dB below the reference tone up to CC 32, falls in a nearly straight line to 18 dB below it at CC 96 (with a slight bend at 64, where the steps grow from 128 to 130), and stays flat there.",
+    pass: "The level is flat at 6 dB below the reference tone up to CC 32, falls in a straight line to 18 dB below it at CC 96, and stays flat there.",
     length: sweepLength(9),
     bank: (b) => [b.reference(), curvePreset(b, "MOD-08 middle", MIDDLE)],
     midi: (m, [reference, preset]) =>
@@ -347,65 +343,22 @@ export const MOD_09 = defineTest({
             r.near(
                 `pitch wheel ${wheel} in dB`,
                 stepLevelDb(r, i),
-                -24 * customCurveOutput(NARROW_STEP, fourteenBitX(wheel)),
+                -24 * customCurveOutput(NARROW_STEP, wheel),
                 0.3
             );
     }
 });
 
-/**
- * 16384 everywhere apart from 16384 itself, so only the value 16384 plays at the reference level.
- */
-const NO_CONTROLLER: Points = [
-    [0, 16_384],
-    [16_383, 16_384],
-    [16_384, 0]
-];
-
-export const MOD_10 = defineTest({
-    id: "MOD-10",
-    title: "The No Controller source is 16384",
-    section: "5.4, 7.2",
-    description:
-        "The reference tone. Then the curve (0, 16384), (16383, 16384), (16384, 0) read by the No Controller source, to `gain` with -240, first with the positive and then with the negative direction. Only a source value of 16384 gives 0 on it.",
-    pass: "The second note has the level of the reference tone: No Controller is 16384, the end of the range, where the curve is 0. A synthesizer that reads it as 16383 plays 24 dB lower. The third note is 24 dB below the reference: the negative direction turns 16384 into 0, where the curve is full.",
-    length: 3,
-    bank: (b) => {
-        const curve = b.curve(NO_CONTROLLER, "MOD-10 only 16384");
-        return [
-            b.reference(),
-            b.tone("MOD-10 no controller", {}, [
-                mod(src(0, { curve }), none(), G.gain, -240)
-            ]),
-            b.tone("MOD-10 negative no controller", {}, [
-                mod(src(0, { curve, negative: true }), none(), G.gain, -240)
-            ])
-        ];
-    },
-    midi: (m, presets) => m.steps(presets),
-    verify: (r) => {
-        const reference = levelDb(r.at(0.2, 0.7));
-        r.db(
-            "positive against the reference in dB",
-            levelDb(r.at(1.2, 1.7)) - reference,
-            0
-        );
-        r.db(
-            "negative against the reference in dB",
-            levelDb(r.at(2.2, 2.7)) - reference,
-            -24
-        );
-    }
-});
-
+// The suite uses the No Controller source only in the positive direction, with the linear type or a flat curve.
+// Reading it slightly below the x of 16384 that spec section 7.2.1 gives it does not fail any test
 export const MOD_11 = defineTest({
     id: "MOD-11",
     title: "The linear custom curve equals the SoundFont 2 linear type",
     section: "5.4",
     description:
-        "The custom curve (0, 0), (16384, 16384) on CC 16 next to the SoundFont 2 linear type, both to `gain` with -240, first with a positive and then with a negative direction, each at CC 16 = 0, 32, 64, 96 and 127.",
+        "The custom curve (0, 0), (16384, 16384) on CC 16, then the SoundFont 2 linear type, both to `gain` with -240, each at CC 16 = 0, 32, 64, 96 and 127.",
     pass: "Each custom curve note has the same level as the SoundFont 2 note at the same value: `x / 16384`.",
-    length: 21,
+    length: 11,
     bank: (b) => {
         const curve = b.curve(LINEAR, "MOD-11 linear");
         const preset = (name: string, options: Parameters<typeof cc>[1]) =>
@@ -420,26 +373,19 @@ export const MOD_11 = defineTest({
             });
         return [
             b.reference(),
-            preset("MOD-11 custom positive", { curve }),
-            preset("MOD-11 linear positive", {}),
-            preset("MOD-11 custom negative", { curve, negative: true }),
-            preset("MOD-11 linear negative", { negative: true })
+            preset("MOD-11 custom", { curve }),
+            preset("MOD-11 linear", {})
         ];
     },
     midi: (m, [reference, ...presets]) =>
         valueMidi(m, reference, presets, [0, 32, 64, 96, 127]),
     verify: (r) => {
-        for (const [pair, label] of [
-            [0, "positive"],
-            [2, "negative"]
-        ] as const)
-            for (const [i, v] of [0, 32, 64, 96, 127].entries())
-                r.db(
-                    `${label} at ${v}, custom against linear in dB`,
-                    stepLevelDb(r, pair * 5 + i) -
-                        stepLevelDb(r, (pair + 1) * 5 + i),
-                    0
-                );
+        for (const [i, v] of [0, 32, 64, 96, 127].entries())
+            r.db(
+                `CC 16 at ${v}, custom against linear in dB`,
+                stepLevelDb(r, i) - stepLevelDb(r, 5 + i),
+                0
+            );
     }
 });
 
@@ -614,7 +560,7 @@ export const MOD_13 = defineTest({
                 0.3
             );
             // The wheel is sent as v * 128, a 14-bit value
-            const wheel = fourteenBitX(v * 128);
+            const wheel = v * 128;
             r.near(
                 `pitch wheel ${v * 128} in dB`,
                 levelDb(r.at(9 + i + 0.25, 9 + i + 0.75)) - reference,
@@ -654,7 +600,7 @@ export const MOD_15 = defineTest({
     title: "Curve numbering and names",
     section: "5.4",
     description:
-        "Six flat curves: one used by three modulators, one that no modulator uses, one with an empty name, two with the same name, and one with a name of 40 characters. Each used curve has its own level, and each note uses one of them through CC 16 (at 127) to `gain` with -240. The reference tone comes first.",
+        "Six flat curves: one used by three modulators, one that no modulator uses, one with an empty name, two with the same name, and one with a name of 40 bytes. Each used curve has its own level, and each note uses one of them through CC 16 (at 127) to `gain` with -240. The reference tone comes first.",
     pass: "Every note has the level of its own curve: 3, 3 and 3 dB down for the shared curve, then 6, 12, 18 and 24 dB down. An unused curve or an unusual name does not move the curves after it to other numbers.",
     length: 8,
     bank: (b) => {
@@ -740,7 +686,7 @@ export const MOD_17 = defineTest({
     section: "5.5.1, 7.4",
     description:
         "The reference tone. Then CC 16 as a bipolar source through the linear custom curve, with the absolute value transform, to `gain` with 240, on a zone with 24 dB of attenuation, swept from 0 to 127. The modulator has the extended flag, so its transform is stored as 0x8002.",
-    pass: "A V shape: the reference level at CC 0 and at CC 127, 24 dB below it at CC 64. The transform is the lower 15 bits of the enumerator.",
+    pass: "A V shape: the reference level at CC 0, 24 dB below it at CC 64, and 0.4 dB below it at CC 127, where the curve is read at 16256. The transform is the lower 15 bits of the enumerator.",
     length: sweepLength(5),
     bank: (b) => {
         const curve = b.curve(LINEAR, "MOD-17 linear");

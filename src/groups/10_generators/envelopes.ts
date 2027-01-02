@@ -84,7 +84,7 @@ export const GEN_40 = defineTest({
     section: "7.1.1 #74, #76 to #81",
     description:
         "The `sine` with `modEnv2ToPitch` 1200 and the second Modulation Envelope at: delay 1 s, attack 1 s, hold 1 s, decay 2 s (`decayModEnv2` 1200), `sustainModEnv2` 500 (50 %), release 2 s. The note is held for 5 s, and the Volume Envelope releases over 2 s so the pitch stays audible.",
-    pass: "The pitch has the SoundFont 2 envelope shape: 440 Hz for 1 s, a convex rise to one octave up over 1 s (the convex curve of section 7.2, about 1050 cents halfway), held for 1 s, a straight fall to half an octave up over 1 s (half of the decay time, for half of the range), held until the note off, then a straight fall back to 440 Hz over 1 s.",
+    pass: "The pitch has the SoundFont 2 envelope shape: 440 Hz for 1 s, a convex rise to one octave up over 1 s (the convex attack of section 8.1.6, about 1050 cents halfway), held for 1 s, a straight fall to half an octave up over 1 s (half of the decay time, for half of the range), held until the note off, then a straight fall back to 440 Hz over 1 s.",
     length: 7.5,
     bank: (b) => [
         b.tone("GEN-40 second envelope", {
@@ -110,11 +110,11 @@ export const GEN_40 = defineTest({
         ]);
         const start = voiceStart(r, 0);
         const middle = pitchAt(r, start + 1.5);
-        // Spec section 8.1.6: the attack outputs convex(t), so halfway it is 1 + (5/12) * log10(0.5) of the octave,
+        // Spec section 8.1.6: the attack outputs 1 + (5/12) * log10(t), so halfway it is 1 + (5/12) * log10(0.5) of the octave,
         // About 1050 cents. A linear attack reads 600. The curve rises about 430 cents per second there, so the
         // Tolerance covers a few ms of timing
         r.near(
-            "the attack is convex(t): halfway, in cents",
+            "the attack is convex: halfway, in cents",
             middle,
             1200 * (1 + (5 / 12) * Math.log10(0.5)),
             15

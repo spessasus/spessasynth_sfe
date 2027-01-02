@@ -137,9 +137,17 @@ export async function buildGroup(group: Group, report: Report, dist: string) {
     if (group.checkLoaded) {
         const problems = group.checkLoaded(loadBank(bytes));
         for (const problem of problems)
-            report.error(`${base}: loaded bank: ${problem}`);
+            if (group.coreFinding)
+                report.warn(
+                    `${base}: loaded bank: ${problem}, as noted (${group.coreFinding})`
+                );
+            else report.error(`${base}: loaded bank: ${problem}`);
         if (problems.length === 0)
-            console.info("  ok   the loaded bank passes its checks");
+            if (group.coreFinding)
+                report.error(
+                    `${base}: the loaded bank now passes its checks, remove its coreFinding note`
+                );
+            else console.info("  ok   the loaded bank passes its checks");
     }
 
     // Core's MIDI duration ends at the last note event, so the last slot can reach further

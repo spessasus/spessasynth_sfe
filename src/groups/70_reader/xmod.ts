@@ -57,7 +57,7 @@ function xmodTest(part: string) {
         section: "5.3, 7.3",
         description:
             "`DMOD` holds the default modulator list of a new bank, whose modulators of CC 72, 73 and 75 have custom curves and the extended flag. Their records in `XMOD` can't be matched. The `sine` with an attack of 0.1 s and CC 73 at 127. Then the `sine` with a release of 0.1 s, CC 72 at 127 and a note off. Then a zone with `decayVolEnv` -1200 and `sustainVolEnv` 240, with CC 75 at 127. Then the `sine` with CC 7 at its reset value of 100 and at 64. Last, a zone with a modulator identical to the default one of CC 73, whose own record in `xdta` is intact, with CC 73 at 127.",
-        pass: `CC 72, 73 and 75 do nothing: the first note has the same level 0.25 s and 0.5 s in (its attack of 0.1 s is over), the second is at least 30 dB down 0.15 s after its note off, the third is 24 dB down 0.3 s in. CC 7 still works: ${volumeStep().toFixed(2)} dB at 64 against 100. The zone modulator acts and gives a slow attack: at least 3 dB down 50 ms in.`,
+        pass: `CC 72, 73 and 75 do nothing: the first note has the same level 0.25 s and 0.5 s in (its attack of 0.1 s is over), the second is at least 60 dB down 0.15 s after its note off, the third is 24 dB down 0.3 s in. CC 7 still works: ${volumeStep().toFixed(2)} dB at 64 against 100. The zone modulator acts and gives a slow attack: at least 3 dB down 50 ms in.`,
         length: 7,
         bank: (b) => {
             curvedDefaults();
@@ -70,7 +70,7 @@ function xmodTest(part: string) {
                 source.curve instanceof CustomCurve &&
                 !b.bank.customCurves.includes(source.curve)
             )
-                b.bank.addCustomCurves(source.curve);
+                b.bank.addCustomCurves([source.curve]);
             return {
                 plain: b.reference(),
                 // 0.1 s, so a working CC 73 or CC 72 at 127 stretches it to about 10.5 s or 0.77 s
@@ -129,9 +129,10 @@ function xmodTest(part: string) {
                 `${risen.toFixed(1)} dB`
             );
             // The note off is at 1.35 s. A working CC 72 at 127 stretches the release of 0.1 s to about 0.77 s.
+            // That is less than 30 dB down here.
             r.check(
-                "CC 72 does nothing: at least 30 dB down 0.15 to 0.2 s after the note off",
-                level(1.5, 1.55) - full < -30,
+                "CC 72 does nothing: at least 60 dB down 0.15 to 0.2 s after the note off",
+                level(1.5, 1.55) - full < -60,
                 `${(level(1.5, 1.55) - full).toFixed(1)} dB`
             );
             r.near(
@@ -201,7 +202,7 @@ export const XMOD_GROUPS: Group[] = [
             slug: slug,
             title: `A broken XMOD: ${what}`,
             sections: "5.3, 7.3",
-            intro: `The default modulator list of a new bank in \`DMOD\`, with ${what} in \`XMOD\`.`,
+            intro: `The default modulator list of a new bank in \`DMOD\`, with a broken \`XMOD\`: ${what}.`,
             test: xmodTest(what),
             dmod: "default",
             patch

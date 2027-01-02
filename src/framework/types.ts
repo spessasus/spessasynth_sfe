@@ -201,7 +201,8 @@ export interface Group {
      */
     checkLoaded?(bank: BasicSoundBank): string[];
     /**
-     * Set when core loads a bank that the specification says to reject. The build then warns.
+     * Set when core loads a bank that the specification says to reject, or when `checkLoaded` finds problems because
+     * of core. The build then warns, and fails once core follows the specification.
      */
     coreFinding?: string;
     /**

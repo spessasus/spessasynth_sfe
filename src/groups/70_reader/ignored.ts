@@ -90,6 +90,19 @@ const IGNORED: {
         field: "source" as const,
         value: 0x1_00 | 0x80 | controller
     })),
+    // The controllers 33 to 63, which SoundFont 2 reserves. They stay at 0, so they have the negative direction too
+    ...[33, 40, 63].map((controller, i) => ({
+        label: `CC ${controller} as the source`,
+        amount: 490 + i * 10,
+        field: "source" as const,
+        value: 0x1_00 | 0x80 | controller
+    })),
+    {
+        label: "CC 40 as the amount source",
+        amount: 520,
+        field: "amountSource",
+        value: 0x1_00 | 0x80 | 40
+    },
     ...[0, 6, 32, 38].flatMap((controller, i) => [
         {
             label: `CC ${controller} as the source`,
@@ -108,38 +121,23 @@ const IGNORED: {
     ])
 ];
 
-/**
- * The amount of the CON-15 modulator on CC 40, a valid source (spec section 7.4), which must act.
- */
-const VALID_LSB_SOURCE = 460;
-
 const CON_15 = statementTest({
     id: "CON-15",
     title: "Modulators that are ignored",
     section: "7.2, 7.4",
     description:
-        "Zones each with a constant modulator of 260 cents and a modulator of CC 11 to `fineTune` changed into one that must be ignored: the Link source and the Link amount source (both with the negative direction), a destination with bit 15 (once linking to the other modulator, once on the number of `fineTune`), the transforms 1 and 3, the destinations 60, 92 and 14 (unknown), the reserved general controller 20 as source and as amount source, the illegal controllers 0, 6, 32 and 38 as source and as amount source, and the illegal CC 98 and CC 120 as source with the negative direction. First, CC 40 with the negative direction as the only modulator of a zone, which must act: the controllers 33 to 63 are valid sources. CC 0, 6, 32 and 38 are at 127 during their notes, and CC 40 stays at 0.",
-    pass: "The CC 40 modulator acts. None of the changed modulators acts: every other note plays the constant modulator alone. Spec 7.4 lists the illegal controllers of SoundFont 2 section 8.2.1, CC 0, 6, 32 and 38 among them.",
-    statements: [
-        {
-            label: "CC 40 as the source, which is valid and acts",
-            cents: VALID_LSB_SOURCE,
-            build: (b) =>
-                pitchPreset(b, "CC 40 source", [
-                    viaCC11(VALID_LSB_SOURCE).modulator
-                ])
-        },
-        ...IGNORED.map((item): Statement => ({
-            label: item.label,
-            cents: plain(260).cents,
-            cc: item.cc === undefined ? undefined : [item.cc, 127],
-            build: (b) =>
-                pitchPreset(b, item.label, [
-                    viaCC11(item.amount).modulator,
-                    plain(260).modulator
-                ])
-        }))
-    ]
+        "Zones each with a constant modulator of 260 cents and a modulator of CC 11 to `fineTune` changed into one that must be ignored: the Link source and the Link amount source (both with the negative direction), a destination with bit 15 (once linking to the other modulator, once on the number of `fineTune`), the transforms 1 and 3, the destinations 60, 92 and 14 (unknown), the reserved general controller 20 as source and as amount source, the illegal controllers 0, 6, 32 and 38 as source and as amount source, the illegal CC 98 and CC 120 as source with the negative direction, and the reserved controllers 33, 40 and 63 as source and 40 as amount source, also with the negative direction. CC 0, 6, 32 and 38 are at 127 during their notes, and CC 33, 40 and 63 stay at 0.",
+    pass: "None of the changed modulators acts: every note plays the constant modulator alone. Spec 7.4 lists the illegal and reserved controllers of SoundFont 2 section 8.2.1, CC 0, 6 and 32 to 63 among them.",
+    statements: IGNORED.map((item): Statement => ({
+        label: item.label,
+        cents: plain(260).cents,
+        cc: item.cc === undefined ? undefined : [item.cc, 127],
+        build: (b) =>
+            pitchPreset(b, item.label, [
+                viaCC11(item.amount).modulator,
+                plain(260).modulator
+            ])
+    }))
 });
 
 /**
@@ -155,9 +153,6 @@ export const IGNORED_GROUPS: Group[] = [
         test: CON_15,
         patch: (riff) => {
             const imod = riff.find("LIST:pdta/imod");
-            patchMod(imod, VALID_LSB_SOURCE, (r) => {
-                r.source = 0x1_00 | 0x80 | 40;
-            });
             for (const item of IGNORED)
                 patchMod(imod, item.amount, (r) => {
                     r[item.field] = item.value;

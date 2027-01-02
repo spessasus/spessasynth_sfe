@@ -4,7 +4,7 @@ import {
     type Modulator,
     type ModulatorSource
 } from "spessasynth_core";
-import { customCurveOutput, fourteenBitX, sevenBitX } from "./spec_math";
+import { customCurveOutput, sevenBitX } from "./spec_math";
 
 /**
  * The raw value of every source a modulator can read: CCs by number, the others by their source index. 7-bit values
@@ -57,54 +57,46 @@ export function defaultState(): SourceState {
 }
 
 /**
- * The SoundFont 2 concave curve on a unipolar value from 0 to 1: `-20/96 * log10((1 - u)^2)`, at most 1.
+ * The SoundFont 2 concave curve on a position from 0 to 1: `-20/96 * log10((1 - p)^2)`, at most 1.
  */
-function concave(u: number) {
-    if (u >= 1) return 1;
-    return Math.min(1, Math.max(0, (-40 / 96) * Math.log10(1 - u)));
+function concave(p: number) {
+    if (p >= 1) return 1;
+    return Math.min(1, Math.max(0, (-40 / 96) * Math.log10(1 - p)));
 }
 
 /**
- * The output of a source for its source value x, from 0 to 16384, as SoundFont 2 section 8.2 and spec section 7.2
- * define it.
+ * The output of a built-in source type for a value from 0 to `max` (127 or 16383), as SoundFont 2 sections 8.2 and
+ * 9.5.3 and spec section 7.2 define it.
  */
-export function sourceOutput(source: ModulatorSource, x: number) {
-    const curve = source.curve;
-    if (curve instanceof CustomCurve)
-        return customCurveOutput(
-            curve.points.map((p) => [p.x, p.y] as [number, number]),
-            x,
-            { negative: source.isNegative, bipolar: source.isBipolar }
-        );
-    // The switch reads x itself (spec section 7.2). It is on from 8192, and off from 8192 with the negative direction
+function builtInOutput(source: ModulatorSource, value: number, max: number) {
+    const range = max + 1;
+    const center = range / 2;
+    // The switch is on from the center, and off from the center with the negative direction
     if (source.curveType === 3) {
-        const on = x >= 8192 !== source.isNegative;
+        const on = value >= center !== source.isNegative;
         if (source.isBipolar) return on ? 1 : -1;
         return on ? 1 : 0;
     }
-    // The direction first, as spec section 7.2.1 does for custom curves: 16384 - x
-    const u = (source.isNegative ? 16_384 - x : x) / 16_384;
+    // The highest output is 127/128 or 16383/16384
     const shape = (v: number) => {
         switch (source.curveType) {
-            case 0: {
-                return v;
-            }
             case 1: {
-                return concave(v);
+                return Math.min(max / range, concave(v / max));
             }
             case 2: {
-                return 1 - concave(1 - v);
+                return Math.min(max / range, 1 - concave(1 - v / max));
             }
             default: {
-                // The switch is handled above
-                return v;
+                return v / range;
             }
         }
     };
-    if (!source.isBipolar) return shape(u);
-    // A bipolar SoundFont 2 curve is the unipolar one mirrored around its center
-    if (source.curveType === 0) return 2 * u - 1;
-    return u >= 0.5 ? shape(2 * u - 1) : -shape(1 - 2 * u);
+    if (!source.isBipolar)
+        return shape(source.isNegative ? max - value : value);
+    // The specification leaves the bipolar values to SoundFont 2, apart from the center. This is one straight line.
+    // The highest value (126/128 here) may differ between synthesizers, so no test depends on it
+    const b = ((value - center) / center) * (source.isNegative ? -1 : 1);
+    return source.curveType === 0 ? b : Math.sign(b) * shape(Math.abs(b) * max);
 }
 
 /**
@@ -114,16 +106,28 @@ export function sourceOutput(source: ModulatorSource, x: number) {
 const FOURTEEN_BIT_SOURCES = new Set([14, 16, 17]);
 
 /**
- * The source value x a source reads from the state, mapped as spec section 7.2 says: 64 (or 8192) is the center and
- * 127 (or 16383) is exactly 16384.
+ * The output of a source in a state.
  */
-function sourceValue(source: ModulatorSource, state: SourceState) {
-    if (source.isCC) return sevenBitX(state.cc[source.index] / 128);
-    if (source.index === 0) return 16_384;
-    const raw = state.other[source.index] ?? 0;
-    return FOURTEEN_BIT_SOURCES.has(source.index)
-        ? fourteenBitX(raw)
-        : sevenBitX(raw / 128);
+function sourceOutput(source: ModulatorSource, state: SourceState) {
+    const curve = source.curve;
+    const noController = !source.isCC && source.index === 0;
+    const is14Bit = !source.isCC && FOURTEEN_BIT_SOURCES.has(source.index);
+    const raw = source.isCC
+        ? state.cc[source.index]
+        : (state.other[source.index] ?? 0);
+    const value = is14Bit ? raw : raw / 128;
+    if (curve instanceof CustomCurve) {
+        // The x of spec section 7.2.1
+        const x = is14Bit ? value : sevenBitX(value);
+        return customCurveOutput(
+            curve.points.map((p) => [p.x, p.y] as [number, number]),
+            noController ? 16_384 : x,
+            { negative: source.isNegative, bipolar: source.isBipolar }
+        );
+    }
+    // SoundFont 2 section 8.2.1: No Controller is 1. The tests only use it with the positive direction
+    if (noController) return 1;
+    return builtInOutput(source, value, is14Bit ? 16_383 : 127);
 }
 
 /**
@@ -132,14 +136,8 @@ function sourceValue(source: ModulatorSource, state: SourceState) {
 export function modulatorOutput(modulator: Modulator, state: SourceState) {
     const value =
         modulator.transformAmount *
-        sourceOutput(
-            modulator.primarySource,
-            sourceValue(modulator.primarySource, state)
-        ) *
-        sourceOutput(
-            modulator.secondarySource,
-            sourceValue(modulator.secondarySource, state)
-        );
+        sourceOutput(modulator.primarySource, state) *
+        sourceOutput(modulator.secondarySource, state);
     // The transform applies to the whole output, amount included, as in SoundFont 2
     return modulator.transformType === 2 ? Math.abs(value) : value;
 }

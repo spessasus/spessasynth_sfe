@@ -26,25 +26,22 @@ function toInt16(x: Float32Array, from: number, to: number) {
 }
 
 /**
- * Encodes a stereo render as a lossless 16 bit FLAC file at 48 kHz.
+ * Encodes integer points as a FLAC file. `points` gives the points of every channel in a range.
  */
-export async function encodeFLAC(left: Float32Array, right: Float32Array) {
+async function encode(
+    length: number,
+    format: { sampleRate: number; channels: number; bitsPerSample: number },
+    points: (from: number, to: number) => Int32Array<ArrayBuffer>[]
+) {
     const encoder = new Encoder(Flac, {
-        sampleRate: SAMPLE_RATE,
-        channels: 2,
-        bitsPerSample: 16,
+        ...format,
         compression: 5,
         verify: true
     });
     try {
-        for (let from = 0; from < left.length; from += CHUNK) {
-            const to = Math.min(left.length, from + CHUNK);
-            if (
-                !encoder.encode([
-                    toInt16(left, from, to),
-                    toInt16(right, from, to)
-                ])
-            )
+        for (let from = 0; from < length; from += CHUNK) {
+            const to = Math.min(length, from + CHUNK);
+            if (!encoder.encode(points(from, to)))
                 throw new Error(
                     `FLAC encoding failed in state ${encoder.getState()}`
                 );
@@ -60,4 +57,40 @@ export async function encodeFLAC(left: Float32Array, right: Float32Array) {
     } finally {
         encoder.destroy();
     }
+}
+
+/**
+ * Encodes a stereo render as a lossless 16 bit FLAC file at 48 kHz.
+ */
+export function encodeFLAC(left: Float32Array, right: Float32Array) {
+    return encode(
+        left.length,
+        { sampleRate: SAMPLE_RATE, channels: 2, bitsPerSample: 16 },
+        (from, to) => [toInt16(left, from, to), toInt16(right, from, to)]
+    );
+}
+
+/**
+ * The bit depths of a FLAC container in spec section 6.3.
+ */
+export const FLAC_BITS = [8, 16, 24] as const;
+
+/**
+ * Encodes a sample as a FLAC container. A point is `v / 2^(bits - 1)`, as spec section 6.3 defines it.
+ */
+export function encodeFLACSample(
+    data: Float32Array,
+    sampleRate: number,
+    bits: (typeof FLAC_BITS)[number]
+) {
+    const full = 2 ** (bits - 1);
+    return encode(
+        data.length,
+        { sampleRate, channels: 1, bitsPerSample: bits },
+        (from, to) => [
+            Int32Array.from(data.subarray(from, to), (v) =>
+                Math.max(-full, Math.min(full - 1, Math.round(v * full)))
+            )
+        ]
+    );
 }

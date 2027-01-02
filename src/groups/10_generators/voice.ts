@@ -401,7 +401,7 @@ export const GEN_57 = defineTest({
     section: "7.1.1 #88",
     description:
         "The reference tone. Then the `sine` with a decay to silence over 2 s from the first sound (zero time for the delay, attack and hold) and a modulator from CC 16 to `ignoreNoteOff` with the amount 2. CC 16 is 0 at the note on and 127 0.1 s later, before the note off at 0.2 s. Then the same note with CC 16 at 0 throughout.",
-    pass: "The second note plays its whole decay, 9.6 dB lower 0.5 s in than 0.3 s in: when the note off arrives, CC 16 has set `ignoreNoteOff` (2, clamped to its range of 0 to 1). The third note stops after its note off.",
+    pass: "The second note plays its whole decay, 9.6 dB lower 0.5 s in than 0.3 s in: when the note off arrives, CC 16 has set `ignoreNoteOff` (1.98, truncated to 1). The third note stops after its note off.",
     length: 6,
     bank: (b) => [
         b.reference(),

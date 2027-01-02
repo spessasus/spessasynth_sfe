@@ -131,7 +131,7 @@ export function mod(
 }
 
 /**
- * A modulator that adds a constant amount (the No Controller source is 16384, so exactly 1).
+ * A modulator that adds a constant amount (the No Controller source is 1).
  */
 export function constant(destination: GeneratorType, amount: number) {
     return mod(none(), none(), destination, amount);
@@ -177,7 +177,7 @@ export class BankBuilder {
                 SampleTypes.rightSample
             );
             left.setLinkedSample(right, SampleTypes.leftSample);
-            this.bank.addSamples(left, right);
+            this.bank.addSamples([left, right]);
             this.samples.set("left", left);
             this.samples.set("right", right);
             return name === "left" ? left : right;
@@ -193,12 +193,12 @@ export class BankBuilder {
                 VORBIS_SAMPLE.loopEnd
             );
             sample.setRawData(VORBIS_SAMPLE.ogg, VORBIS_SAMPLE.data.length);
-            this.bank.addSamples(sample);
+            this.bank.addSamples([sample]);
             this.samples.set(name, sample);
             return sample;
         }
         const sample = createSample(name, sampleData(name));
-        this.bank.addSamples(sample);
+        this.bank.addSamples([sample]);
         this.samples.set(name, sample);
         return sample;
     }
@@ -207,7 +207,7 @@ export class BankBuilder {
      * Adds a sample made by the test itself.
      */
     public addSample(sample: BasicSample) {
-        this.bank.addSamples(sample);
+        this.bank.addSamples([sample]);
         return sample;
     }
 
@@ -234,9 +234,9 @@ export class BankBuilder {
                 spec.rawGenerators ?? {}
             ))
                 zone.setGenerator(Number(type) as GeneratorType, value, false);
-            if (spec.modulators) zone.addModulators(...spec.modulators);
+            if (spec.modulators) zone.addModulators(spec.modulators);
         }
-        this.bank.addInstruments(inst);
+        this.bank.addInstruments([inst]);
         this.instrumentCount++;
         return inst;
     }
@@ -252,7 +252,7 @@ export class BankBuilder {
         // Preset values are offsets, so the limits of the generators don't apply to them
         for (const [type, value] of Object.entries(spec.presetGenerators ?? {}))
             zone.setGenerator(Number(type) as GeneratorType, value, false);
-        if (spec.presetModulators) zone.addModulators(...spec.presetModulators);
+        if (spec.presetModulators) zone.addModulators(spec.presetModulators);
         for (const extra of spec.extraPresetZones ?? []) {
             const extraZone = preset.createZone(
                 this.toInstrument(spec.name, extra.zones)
@@ -287,7 +287,7 @@ export class BankBuilder {
                 );
         }
         this.taken.add(presetKey(preset));
-        this.bank.addPresets(preset);
+        this.bank.addPresets([preset]);
         return {
             program: preset.program,
             bankMSB: preset.bankMSB,
@@ -341,7 +341,7 @@ export class BankBuilder {
             points.map(([x, y]) => ({ x, y })),
             name
         );
-        this.bank.addCustomCurves(curve);
+        this.bank.addCustomCurves([curve]);
         return curve;
     }
 

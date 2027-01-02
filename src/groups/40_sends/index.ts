@@ -179,7 +179,7 @@ function sendTests(
                 ? "7.1.1 #89, 7.2, 7.3, 10.2"
                 : "7.2, 7.3, 10.2",
         description: `First the \`click\` with ${name} at 1000 and the send controllers at 0, as the full send. Then, 6 s apart, the \`click\` with ${name} at 0 and CC ${controller} at 127, 64, 32 and 0, the other send controllers at 0. The default modulator sends CC ${controller} to it with 1000.`,
-        pass: `Each tail is compared with the first one. The controller works in the same range as the generator: CC ${controller} at 127 is a full send, 64 half of it (6 dB weaker in amplitude), 32 a quarter (12 dB), 0 none, each within about 0.5 dB. The send of an SFe file is not multiplied as a SoundFont 2 one may be.${send === "variation" ? NO_PROCESSOR : ""}`,
+        pass: `Each tail is compared with the first one. The controller works in the same range as the generator: CC ${controller} at 127 is 127/128 of a full send, 64 half of it (6 dB weaker in amplitude), 32 a quarter (12 dB), 0 none, each within about 0.5 dB. The send of an SFe file is not multiplied as a SoundFont 2 one may be.${send === "variation" ? NO_PROCESSOR : ""}`,
         length: LEAD + VALUES.length * SPACING + SPACING,
         bank: (b) => [
             b.preset({

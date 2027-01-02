@@ -1,6 +1,7 @@
 import {
     EXTENDED_FLAG,
     GEN_SIZE,
+    INST_SIZE,
     MOD_SIZE,
     PHDR_SIZE,
     readMods,
@@ -27,7 +28,7 @@ const RECORD_SIZES: Record<string, number> = {
     pbag: 4,
     pmod: MOD_SIZE,
     pgen: GEN_SIZE,
-    inst: 22,
+    inst: INST_SIZE,
     ibag: 4,
     imod: MOD_SIZE,
     igen: GEN_SIZE,
@@ -149,7 +150,7 @@ function checkCurves(curv: RIFFChunk, errors: string[]) {
 }
 
 /**
- * Checks that a record of xdta only uses the fields the spec gives to it (names after 20 characters, the top 16 bits
+ * Checks that a record of xdta only uses the fields the spec gives to it (names after 20 bytes, the top 16 bits
  * of indices, the top 32 bits of sample addresses and the length of a sample), given as byte ranges that may be
  * non-zero.
  */
@@ -337,10 +338,15 @@ function checkOgg(
 }
 
 /**
- * Names as a reader gives them back: at most 40 characters, without trailing spaces.
+ * Names as a reader gives them back: at most 40 bytes of UTF-8, cut between two characters, without trailing spaces.
  */
 function names(list: readonly { name: string }[]) {
-    return list.map((item) => item.name.slice(0, 40).trimEnd());
+    return list.map((item) => {
+        const buffer = new Uint8Array(40);
+        // It only writes whole characters
+        const { written } = new TextEncoder().encodeInto(item.name, buffer);
+        return new TextDecoder().decode(buffer.subarray(0, written)).trimEnd();
+    });
 }
 
 /**
@@ -527,7 +533,7 @@ export function checkWrittenBank(bytes: Uint8Array, source: BasicSoundBank) {
             );
     }
 
-    // Names of up to 40 characters must come back whole. Readers trim trailing spaces, so they don't count.
+    // Names of up to 40 bytes must come back whole. Readers trim trailing spaces, so they don't count.
     const loaded = loadBank(bytes);
     if (loaded.soundBankInfo.comment !== source.soundBankInfo.comment)
         errors.push("The comment did not come back");

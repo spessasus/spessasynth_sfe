@@ -58,11 +58,11 @@ export function rolandChecksum(addressAndData: number[]) {
 }
 
 /**
- * The sentence that ends the pass text of every test that sends System Exclusive messages after its preamble. Which of
- * them a synthesizer receives is not defined (spec section 11). The group build checks that the two agree.
+ * The sentence that ends the pass text of every test that sends System Exclusive messages after its preamble. Spec
+ * section 11 only recommends them. The group build checks that the two agree.
  */
 export const SYSEX_ASSUMED =
-    "The test assumes that the synthesizer receives its System Exclusive messages, which section 11 does not require.";
+    "The test assumes that the synthesizer receives its System Exclusive messages, which section 11 recommends and does not require.";
 
 /**
  * The events of one test. Times are seconds from the start of the test's own events.

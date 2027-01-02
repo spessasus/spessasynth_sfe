@@ -1,5 +1,5 @@
 import {
-    BasicMIDI,
+    SongLoader,
     SoundBankLoader,
     SpessaLog,
     SpessaSynthProcessor,
@@ -37,7 +37,7 @@ export async function renderFiles(
     options: { effects: boolean; minimumSeconds: number }
 ) {
     const soundBank = loadBank(bank);
-    const midiFile = BasicMIDI.fromArrayBuffer(toArrayBuffer(midi));
+    const midiFile = SongLoader.fromArrayBuffer(toArrayBuffer(midi));
     const synth = new SpessaSynthProcessor(SAMPLE_RATE, {
         effectsEnabled: options.effects,
         eventsEnabled: false
