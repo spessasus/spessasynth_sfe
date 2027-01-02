@@ -17,6 +17,7 @@ import {
     levelDb
 } from "../../framework/measure";
 import type { BankBuilder, Generators } from "../../framework/bank_builder";
+import { encodeFLACSample, FLAC_BITS } from "../../framework/flac";
 import type { RIFFFile } from "../../framework/patch";
 import {
     createSample,
@@ -340,6 +341,40 @@ const CON_31 = defineTest({
 });
 
 /**
+ * The `sine` as a FLAC stream of each bit depth, by the name of its preset. They are encoded once, because the patch of
+ * the group cannot wait for the encoder.
+ */
+const FLAC_SINES = new Map<string, Uint8Array>();
+for (const bits of FLAC_BITS)
+    FLAC_SINES.set(
+        `FLAC ${bits}-bit`,
+        await encodeFLACSample(SINE.data, SAMPLE_RATE, bits)
+    );
+
+const CON_33 = defineTest({
+    id: "CON-33",
+    title: "The FLAC formats",
+    section: "6.3",
+    description:
+        "The reference tone, then the `sine` stored as an 8-bit, a 16-bit and a 24-bit FLAC stream.",
+    pass: "All four notes have the same pitch and level. A reader that does not decode FLAC plays only the first note. A reader that takes the 8-bit points for unsigned ones, as in a WAV file, plays the second note distorted.",
+    length: 8,
+    bank: (b) => [
+        b.reference(),
+        ...[...FLAC_SINES.keys()].map((name) => patchedPreset(b, name))
+    ],
+    midi: (m, presets) => m.steps(presets, { length: 1.5, spacing: 2 }),
+    verify: (r, _presets, times) => {
+        const [reference, ...notes] = times.map((t) => r.at(t + 0.2, t + 1.4));
+        const names = [...FLAC_SINES.keys()];
+        for (const [i, x] of notes.entries()) {
+            r.cents(`${names[i]}, in cents`, centsFrom440(frequency(x)), 0);
+            r.db(`${names[i]}, level`, levelDb(x), levelDb(reference));
+        }
+    }
+});
+
+/**
  * The samples of CON-32 that play as silence, by name, each on its own key.
  */
 const SILENT_IN_CLASS = { rate: "class rate 0", stereo: "class stereo" };
@@ -416,6 +451,10 @@ function patchContainers(riff: RIFFFile, ids: ReadonlySet<string>) {
                 )
             );
         }
+
+    if (ids.has("CON-33"))
+        for (const [name, flac] of FLAC_SINES)
+            replaceContainer(riff, name, flac);
 
     if (ids.has("CON-27")) {
         // One loop of the points 0 to 9 (the end is inclusive), in the layout of a WAV smpl chunk: nine DWORDs, then six for the loop
@@ -548,7 +587,7 @@ export const SAMPLE_GROUPS: Group[] = [
         slug: "containers",
         title: "Sample containers",
         sections: "6.2, 6.3, 7.1, 8.1.1",
-        intro: "A bank with an Ogg Vorbis sample, WAV files of every format, stored lengths that differ from their containers and samples that play as silence.",
+        intro: "A bank with an Ogg Vorbis sample, WAV files and FLAC streams of every format, stored lengths that differ from their containers and samples that play as silence.",
         dmod: "empty",
         patch: patchContainers,
         tests: [
@@ -560,7 +599,8 @@ export const SAMPLE_GROUPS: Group[] = [
             CON_29,
             CON_30,
             CON_31,
-            CON_32
+            CON_32,
+            CON_33
         ]
     },
     readerGroup({

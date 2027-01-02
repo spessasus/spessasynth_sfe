@@ -73,7 +73,9 @@ const GS_DRUMS: P[] = [
     ["GS drum 30", 30, 0, 0, true],
     ["GS drum 30 LSB 5", 30, 0, 5, true],
     ["GS drum 48", 48, 0, 0, true],
-    ["GS drum 49", 49, 0, 0, true]
+    ["GS drum 49", 49, 0, 0, true],
+    // Only plays if a part mode message leaves the bank MSB at 8 (SEL-17)
+    ["GS drum 49 MSB 8", 49, 8, 0, true]
 ];
 
 export type BankName =
@@ -177,7 +179,7 @@ const RESET_MODES: Record<ModeMessage, Mode> = {
     "GM System Off": "gs",
     "GM2 System On": "gm2",
     "GS Reset": "gs",
-    "GS Exit": "gm",
+    "GS Exit": "gs",
     "GS System Mode Set": "gs",
     "XG System On": "xg",
     "XG All Parameter Reset": "xg"
@@ -400,12 +402,12 @@ export const SEL_03 = selectionTest({
  */
 const RESETS: ModeMessage[] = [
     "GM1 System On",
+    "GS Exit",
     "XG System On",
     "GM System Off",
     "XG All Parameter Reset",
-    "GM2 System On",
     "GS Reset",
-    "GS Exit",
+    "GM2 System On",
     "GS System Mode Set"
 ];
 
@@ -415,7 +417,7 @@ export const SEL_04 = selectionTest({
     section: "11.1",
     description:
         "After each of the eight mode messages: on channel 1 bank MSB 16, LSB 20, program 3, and on channel 10 program 9. The two requests together tell GM, GS, GM2 and XG apart.",
-    pass: "GM1 System On and GS Exit give the GM answers, GM System Off, GS Reset and GS System Mode Set the GS answers, GM2 System On the GM2 answers, and both XG messages the XG answers. Most of these answers come from the fallbacks of rule 3 (should).",
+    pass: "GM1 System On gives the GM answers, GM System Off, GS Reset, GS Exit and GS System Mode Set the GS answers, GM2 System On the GM2 answers, and both XG messages the XG answers. Most of these answers come from the fallbacks of rule 3 (should).",
     bank: "full",
     steps: RESETS.flatMap((reset) => [
         {
@@ -965,8 +967,8 @@ export const SEL_17 = selectionTest({
     title: "The part mode in GS",
     section: "11.6",
     description:
-        "In GS on channel 1: MSB 8 program 1. Then CC 32 at 5 (stored only) and GS USE FOR RHYTHM PART at 1. Then program 30, and USE FOR RHYTHM PART at 1 again. Then at 0, and program 1. Then XG PART MODE at 2, and USE FOR RHYTHM PART at 2.",
-    pass: "A drum value selects program 0 with the drum flag on bank MSB and LSB 0, so program 30 then plays the drum preset of LSB 0. The same value again selects nothing, so program 30 stays. A melodic value selects program 0 on bank 0, so program 1 then plays the preset of MSB 0. XG PART MODE sets the same value as the GS message, so the last message changes nothing.",
+        "In GS on channel 1: MSB 8 program 1. Then CC 32 at 5 (stored only) and GS USE FOR RHYTHM PART at 1, then program 30, then USE FOR RHYTHM PART at 1 again. Then CC 32 at 0 and USE FOR RHYTHM PART at 0. Then MSB 8 program 1 and USE FOR RHYTHM PART at 0 again, then program 1. Then CC 32 at 8 and USE FOR RHYTHM PART at 0, then program 1. Then MSB 8 program 1 and XG PART MODE at 2, then program 49, and USE FOR RHYTHM PART at 2.",
+    pass: "Every part mode message selects program 0, also when it repeats a value. A drum value sets the drum flag, and a melodic value clears it. Both keep the bank LSB: program 30 then plays the drum preset of LSB 5, and program 1 the preset of LSB 8. Both set the bank MSB to 0: program 1 and program 49 then play the presets of bank 0 and not those of MSB 8. XG PART MODE acts as the GS message does. Where the bank LSB is 5 or 8, program 0 comes from a fallback (should).",
     bank: "full",
     steps: [
         { label: "MSB 8 program 1", actions: request(8, 0, 1) },
@@ -974,27 +976,38 @@ export const SEL_17 = selectionTest({
             label: "CC 32 at 5, then USE FOR RHYTHM PART 1",
             actions: [{ cc32: 5 }, { gsRhythm: 1 }]
         },
+        { label: "program 30", actions: [{ pc: 30 }] },
+        { label: "USE FOR RHYTHM PART 1 again", actions: [{ gsRhythm: 1 }] },
         {
-            label: "program 30, then 1 again",
-            actions: [{ pc: 30 }, { gsRhythm: 1 }]
+            label: "CC 32 at 0, then USE FOR RHYTHM PART 0",
+            actions: [{ cc32: 0 }, { gsRhythm: 0 }]
         },
-        { label: "USE FOR RHYTHM PART 0", actions: [{ gsRhythm: 0 }] },
-        { label: "program 1", actions: [{ pc: 1 }] },
-        { label: "XG PART MODE 2", actions: [{ xgPart: 2 }] },
         {
-            label: "program 17, then USE FOR RHYTHM PART 2",
-            actions: [{ pc: 17 }, { gsRhythm: 2 }]
-        }
+            label: "MSB 8 program 1, then USE FOR RHYTHM PART 0 again",
+            actions: [...request(8, 0, 1), { gsRhythm: 0 }]
+        },
+        { label: "program 1", actions: [{ pc: 1 }] },
+        {
+            label: "CC 32 at 8, then USE FOR RHYTHM PART 0",
+            actions: [{ cc32: 8 }, { gsRhythm: 0 }]
+        },
+        { label: "program 1 with LSB 8", actions: [{ pc: 1 }] },
+        {
+            label: "MSB 8 program 1, then XG PART MODE 2",
+            actions: [...request(8, 0, 1), { xgPart: 2 }]
+        },
+        { label: "program 49", actions: [{ pc: 49 }] },
+        { label: "USE FOR RHYTHM PART 2", actions: [{ gsRhythm: 2 }] }
     ]
 });
 
 export const SEL_18 = selectionTest({
     id: "SEL-18",
-    title: "The part mode in XG and GM2",
+    title: "The part mode in XG, GM2 and GM",
     section: "11.6",
     description:
-        "In XG on channel 1: MSB 5 LSB 3 program 1, then XG PART MODE at 1, program 2 and XG PART MODE at 0. Then MSB 120 program 9, XG PART MODE at 1 (a note), and program 17, then CC 0 at 127 (stored only) and XG PART MODE at 1 again, then CC 0 at 5 (stored only) and XG PART MODE at 1 once more. The first part again in GM2 through GS USE FOR RHYTHM PART, with program 17 after the drum value, then USE FOR RHYTHM PART at 0 on GM2 channel 10. On XG channel 10: MSB 126 program 9 (a drum preset through rule 3.2), then XG PART MODE at 1, then at 0. In XG, LSB 8 program 1, then XG PART MODE at 0, then XG PART MODE at 1 and program 17 (the LSB 8 stays, so there is no exact match). Then the first part once more with the other message: GS USE FOR RHYTHM PART in XG and XG PART MODE in GM2, which act the same. In GM, both part mode messages at 1 after program 1.",
-    pass: "In XG and GM2 a message acts even with the value it already has. A drum value moves the bank MSB to the drum bank of the mode, unless it already is 120 or 127, and then selects nothing. On a channel that was not a drum channel it selects program 0, on a drum channel it selects the program again. A melodic value moves the MSB back to the default of the mode, keeps the LSB and selects the program again. XG channel 10 ignores a melodic value, GM2 channel 10 takes it. GM ignores both messages. The answers that come from fallbacks are a should.",
+        "In XG on channel 1: MSB 5 LSB 3 program 1, then XG PART MODE at 1, program 2 and XG PART MODE at 0. Then MSB 120 program 9, XG PART MODE at 1 (a note), and program 17, then CC 0 at 127 (stored only) and XG PART MODE at 1 again, then CC 0 at 5 (stored only) and XG PART MODE at 1 once more. The first part again in GM2 through GS USE FOR RHYTHM PART, with program 17 after the drum value, then USE FOR RHYTHM PART at 0 on GM2 channel 10. On XG channel 10: MSB 126 program 9 (a drum preset through rule 3.2), then XG PART MODE at 1, then at 0. In XG, LSB 8 program 1, then XG PART MODE at 0, then XG PART MODE at 1 and program 17 (the LSB 8 stays, so there is no exact match). Then the first part once more with the other message: GS USE FOR RHYTHM PART in XG and XG PART MODE in GM2, which act the same. In GM, program 1 and XG PART MODE at 1, then program 2 and GS USE FOR RHYTHM PART at 0.",
+    pass: "In XG and GM2 a message acts even with the value it already has. A drum value moves the bank MSB to the drum bank of the mode, unless it already is 120 or 127, and then selects nothing. On a channel that was not a drum channel it selects program 0, on a drum channel it selects the program again. A melodic value moves the MSB back to the default of the mode, keeps the LSB and selects the program again. XG channel 10 ignores a melodic value, GM2 channel 10 takes it. GM receives both messages and acts as GS: each sets or clears the drum flag and selects program 0. The answers that come from fallbacks are a should.",
     bank: "full",
     steps: [
         {
@@ -1083,24 +1096,23 @@ export const SEL_18 = selectionTest({
         },
         { label: "GM2, XG PART MODE 0", actions: [{ xgPart: 0 }] },
         {
-            label: "GM, program 1, both part mode messages at 1",
-            actions: [
-                { reset: "GM1 System On" },
-                { pc: 1 },
-                { xgPart: 1 },
-                { gsRhythm: 1 }
-            ]
+            label: "GM, program 1, then XG PART MODE 1",
+            actions: [{ reset: "GM1 System On" }, { pc: 1 }, { xgPart: 1 }]
+        },
+        {
+            label: "GM, program 2, then USE FOR RHYTHM PART 0",
+            actions: [{ pc: 2 }, { gsRhythm: 0 }]
         }
     ]
 });
 
 export const SEL_19 = selectionTest({
     id: "SEL-19",
-    title: "The part mode after a reset",
+    title: "The first part mode message after a reset",
     section: "11.6",
     description:
-        "In GS on channel 10: program 30, then GS USE FOR RHYTHM PART at 1, then at 2. On channel 1: program 1, then USE FOR RHYTHM PART at 0.",
-    pass: "On channel 10 the value 1 is the one after the reset, so it selects nothing and program 30 stays. The value 2 differs and selects program 0. On channel 1 the value 0 is the one after the reset and selects nothing.",
+        "In GS on channel 10: program 30, then GS USE FOR RHYTHM PART at 1. Then program 17, then USE FOR RHYTHM PART at 2. On channel 1: program 1, then USE FOR RHYTHM PART at 0.",
+    pass: "Every message selects program 0, although channel 10 is a drum channel and channel 1 a melodic channel already.",
     bank: "full",
     steps: [
         {
@@ -1114,12 +1126,17 @@ export const SEL_19 = selectionTest({
             ch: CH10
         },
         {
+            label: "channel 10, program 17",
+            actions: [{ pc: 17, ch: CH10 }],
+            ch: CH10
+        },
+        {
             label: "channel 10, USE FOR RHYTHM PART 2",
             actions: [{ gsRhythm: 2, ch: CH10 }],
             ch: CH10
         },
         {
-            label: "channel 1, program 1, then 0",
+            label: "channel 1, program 1, then USE FOR RHYTHM PART 0",
             actions: [...request(0, 0, 1), { gsRhythm: 0 }]
         }
     ]

@@ -1,8 +1,7 @@
 import { GeneratorTypes as G } from "spessasynth_core";
-import { centsFrom440, frequency, levelDb } from "../../framework/measure";
-import { type GenRecord, patchGen } from "../../framework/records";
-import { defineTest, type Group, type TestRender } from "../../framework/types";
-import { readerGroup } from "./common";
+import { patchGen } from "../../framework/records";
+import { defineTest, type Group } from "../../framework/types";
+import { checkSteps, moveBehindTerminal, readerGroup } from "./common";
 
 /**
  * The generators of spec section 7.1.1 that hold the upper 16 bits of `instrument` and `sampleID`.
@@ -14,19 +13,6 @@ const SAMPLE_ID_MSB = 91;
  * The semitones of the `coarseTune` that CON-23 places before or after the terminal generator.
  */
 const LATE_SEMITONES = 12;
-
-/**
- * Moves the patched record behind the terminal generator (`instrument` or `sampleID`) that follows it.
- */
-function moveBehindTerminal(records: GenRecord[], index: number) {
-    const next = records[index + 1];
-    if (next?.operator !== G.instrument && next?.operator !== G.sampleID)
-        throw new Error(
-            `The record after generator ${index} is ${next?.operator}, not instrument or sampleID`
-        );
-    records[index + 1] = records[index];
-    records[index] = next;
-}
 
 /**
  * The CON-21 cases in play order. The bank writes a placeholder `fineTune` with a unique amount in each zone, and
@@ -109,36 +95,6 @@ const CASES: {
         sounds: true
     }
 ];
-
-/**
- * Checks each step of a test: silent, or the reference level at the expected pitch.
- */
-function checkSteps(r: TestRender, steps: { label: string; cents?: number }[]) {
-    const reference = levelDb(r.at(0.15, 0.55));
-    for (const [i, step] of steps.entries()) {
-        const x = r.at(i + 1.15, i + 1.55);
-        const level = levelDb(x) - reference;
-        if (step.cents === undefined) {
-            r.check(
-                `${step.label}: silent`,
-                level < -60,
-                `${level.toFixed(1)} dB`
-            );
-            continue;
-        }
-        r.near(
-            `${step.label}: level against the reference, in dB`,
-            level,
-            0,
-            0.5
-        );
-        r.cents(
-            `${step.label}, in cents`,
-            centsFrom440(frequency(x)),
-            step.cents
-        );
-    }
-}
 
 const CON_21 = defineTest({
     id: "CON-21",

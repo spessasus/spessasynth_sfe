@@ -9,7 +9,6 @@ import {
     ccCents,
     checkTestNotes,
     defaultTestNotes,
-    LSB_CCS,
     NONZERO_CCS,
     playTestNotes,
     TEST_NOTE_SPACING,
@@ -40,11 +39,11 @@ export const MID_01 = defineTest({
 
 export const MID_02 = defineTest({
     id: "MID-02",
-    title: "Defaults of 0, the LSBs and the other sources",
+    title: "Defaults of 0 and the other sources",
     section: "11.3",
     description:
-        "After the GS Reset, test notes for the controllers that default to 0 (CC 1, 2, 16, 70, 93 and 94), for CC 33, 39, 42, 43 and 48 (named the LSBs of CC 1, 7, 10, 11 and 16, but sources of their own), and for the pitch wheel, the channel pressure, the poly pressure, the Pitch Wheel Sensitivity and the Modulation Depth Range.",
-    pass: "Every test note plays 440 Hz: the controllers, CC 33 to 63 included, at 0, the pitch wheel at its center, both pressures at 0, a sensitivity of 2 semitones and a Modulation Depth Range of 50 cents.",
+        "After the GS Reset, test notes for the controllers that default to 0 (CC 1, 2, 16, 70, 93 and 94), and for the pitch wheel, the channel pressure, the poly pressure, the Pitch Wheel Sensitivity and the Modulation Depth Range.",
+    pass: "Every test note plays 440 Hz: the controllers at 0, the pitch wheel at its center, both pressures at 0, a sensitivity of 2 semitones and a Modulation Depth Range of 50 cents.",
     length:
         (DEFAULT_TEST_NOTE_COUNT - NONZERO_CCS.length) * TEST_NOTE_SPACING +
         0.5,
@@ -57,13 +56,11 @@ export const MID_02 = defineTest({
 });
 
 /**
- * Moves every source away from its default: the controllers, CC 33 to 63, the pitch wheel, the pressures, and RPN
- * 0 and 5.
+ * Moves every source away from its default: the controllers, the pitch wheel, the pressures, and RPN 0 and 5.
  */
 function moveEverything(m: Timeline, time: number) {
     for (const c of [...NONZERO_CCS, ...ZERO_CCS])
         m.cc(time, 0, c, c === 10 ? 20 : 30);
-    for (const c of LSB_CCS) m.cc(time, 0, c + 32, 5);
     m.pitchWheel(time, 0, 12_000);
     m.channelPressure(time, 0, 60);
     m.polyPressure(time, 0, 69, 60);
@@ -91,7 +88,7 @@ export const MID_03 = defineTest({
     title: "Each of the eight mode messages is a full system reset",
     section: "11.1",
     description:
-        "For each of the eight messages of spec section 11.1: every controller, CC 33 to 63, the pitch wheel, both pressures and RPN 0 and 5 are moved, the message is sent, and every test note of MID-01 and MID-02 plays.",
+        "For each of the eight messages of spec section 11.1: every controller of MID-01 and MID-02, the pitch wheel, both pressures and RPN 0 and 5 are moved, the message is sent, and every test note of MID-01 and MID-02 plays.",
     pass: `After each message every test note plays 440 Hz: each message puts every source back to its default. ${SYSEX_ASSUMED}`,
     length: 1 + RESETS.length * RESET_SECONDS,
     bank: (b) => defaultTestNotes(testPresets(b)),
@@ -117,7 +114,7 @@ export const MID_04 = defineTest({
     section: "11.1",
     description:
         "CC 74 moved to 80, then GS System Mode Set with `m` = 0, and the CC 74 test note. The same with `m` = 1. Then CC 74 to 80 again and the message with `m` = 2, and the test note.",
-    pass: `After \`m\` = 0 and \`m\` = 1 the test note plays 440 Hz: both reset. After \`m\` = 2 it plays 813 cents up (CC 74 at 80): that message is ignored. ${SYSEX_ASSUMED}`,
+    pass: `After \`m\` = 0 and \`m\` = 1 the test note plays 440 Hz: both reset. After \`m\` = 2 it plays 800 cents up (CC 74 at 80): that message is ignored. ${SYSEX_ASSUMED}`,
     length: 3,
     bank: (b) => testPresets(b).cc.get(74)!,
     midi: (m, preset) => {
@@ -144,7 +141,7 @@ export const MID_06 = defineTest({
     title: "CC 10 at 0 and at 127",
     section: "7.2, 11.3",
     description: "The CC 10 test note with CC 10 at 0, then at 1, then at 127.",
-    pass: "3200 cents down, 3150 cents down and 3200 cents up: 0 is the low end of its own and is not treated as 1, and 127 is exactly as far above 64 as 0 is below it.",
+    pass: "3200 cents down, 3150 cents down and 3150 cents up: 0 is a value of its own and is not treated as 1, and 127 is as far above 64 as 1 is below it.",
     length: 1.5,
     bank: (b) => testPresets(b).cc.get(10)!,
     midi: (m, preset) => {

@@ -196,7 +196,6 @@ export function select(
 export class ModelChannel {
     public preset?: SelectionPreset;
     private request: Request = { program: 0, msb: 0, lsb: 0, drum: false };
-    private partMode = 0;
     private readonly channel10: boolean;
     private readonly presets: readonly SelectionPreset[];
     private mode: Mode = "gs";
@@ -234,7 +233,6 @@ export class ModelChannel {
             if (mode === "gm" || mode === "gs") this.request.drum = true;
             else this.request.msb = drumMSB(mode);
         }
-        this.partMode = this.channel10 ? (mode === "xg" ? 2 : 1) : 0;
         this.selectNow();
     }
 
@@ -265,16 +263,15 @@ export class ModelChannel {
      * GS USE FOR RHYTHM PART or XG PART MODE (spec section 11.6).
      */
     public setPartMode(value: number) {
-        if (this.mode === "gm") return;
         if (this.mode === "xg" && this.channel10 && value === 0) return;
-        const before = this.partMode;
-        this.partMode = value;
-        if (this.mode === "gs") {
-            const drum = value !== 0;
-            if (value !== before || drum !== this.request.drum) {
-                this.request = { program: 0, msb: 0, lsb: 0, drum };
-                this.selectNow();
-            }
+        if (this.mode === "gm" || this.mode === "gs") {
+            this.request = {
+                program: 0,
+                msb: 0,
+                lsb: this.request.lsb,
+                drum: value !== 0
+            };
+            this.selectNow();
             return;
         }
         const wasDrumChannel = this.drumChannel;

@@ -103,7 +103,7 @@ export function hzToAbsoluteCents(hz: number) {
 }
 
 /**
- * A custom curve at a 14-bit source value, as spec section 7.2.1 steps 2 to 4 define it. Returns the output of the
+ * A custom curve at a source value x, as spec section 7.2.1 steps 2 to 4 define it. Returns the output of the
  * source: 0 to 1 for a unipolar source, -1 to 1 for a bipolar one.
  */
 export function customCurveOutput(
@@ -128,15 +128,9 @@ export function customCurveOutput(
 }
 
 /**
- * The source value x of a 7-bit MIDI value (spec section 7.2): 128 * v up to 64, then up to exactly 16384 at 127.
+ * The source value x of a 7-bit MIDI value (spec section 7.2.1), from 0 to 16256. A 14-bit value is its own x. The
+ * unipolar linear type outputs x / 16384 as well, which is v / 128 (spec section 7.2).
  */
 export function sevenBitX(v: number) {
-    return v <= 64 ? 128 * v : Math.round(8192 + (8192 * (v - 64)) / 63);
-}
-
-/**
- * The source value x of a 14-bit value (spec section 7.2): w up to 8192, then up to exactly 16384 at 16383.
- */
-export function fourteenBitX(w: number) {
-    return w <= 8192 ? w : Math.round(8192 + (8192 * (w - 8192)) / 8191);
+    return 128 * v;
 }

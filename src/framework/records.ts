@@ -21,6 +21,11 @@ export const GEN_SIZE = 4;
 export const PHDR_SIZE = 38;
 
 /**
+ * The size of an `inst` record.
+ */
+export const INST_SIZE = 22;
+
+/**
  * The size of a `shdr` record.
  */
 export const SHDR_SIZE = 46;

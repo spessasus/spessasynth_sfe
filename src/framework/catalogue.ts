@@ -71,8 +71,8 @@ To run a group:
 
 Unless a group says otherwise, every test starts on a whole second, with a short click on channel 16, a marker meta
 event that holds its id and title, and a GS Reset that puts the synthesizer back into a known state. Its own notes
-start half a second later. The tests assume that the synthesizer receives this GS Reset, which section 11 does not
-require.
+start half a second later. The tests assume that the synthesizer receives this GS Reset, which section 11
+recommends and does not require.
 
 A criterion marked "(should)" or "(may)" follows the wording of the specification. A synthesizer that differs there is
 not wrong.

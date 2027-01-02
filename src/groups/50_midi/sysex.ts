@@ -223,7 +223,7 @@ export const MID_18 = defineTest({
     section: "11.6.2",
     description:
         "For each of the 16 parts: a GS Reset, GS PART LEVEL at 50 for the part, and a note on the channel that part names, with the CC 7 test preset (on channel 10 the drum preset, which shows CC 7 as well). Part 0 is channel 10, parts 1 to 9 are channels 1 to 9, and parts A to F are channels 11 to 16.",
-    pass: `Every note plays 2529 cents down (CC 7 at 50): the parameter reached the channel its part number names. ${SYSEX_ASSUMED}`,
+    pass: `Every note plays 2500 cents down (CC 7 at 50): the parameter reached the channel its part number names. ${SYSEX_ASSUMED}`,
     length: CHANNELS.length * 0.5,
     channels: CHANNELS,
     bank: (b) => ({
@@ -418,11 +418,11 @@ export const MID_20 = defineTest({
 
 export const MID_21 = defineTest({
     id: "MID-21",
-    title: "What GM mode ignores",
-    section: "11",
+    title: "GM mode",
+    section: "11, 11.6",
     description:
-        "After GM1 System On: CC 0 at 6 with a Program Change to 110 (only bank 6 has the preset 200 cents up, bank 0 has it 100 cents up), and CC 32 at 3 with a Program Change to 111 (bank LSB 3 has it 250 cents up, bank 0 has it 50 cents up). The NRPN for CC 74 with 100, then the CC 74 test note. GS PART LEVEL and XG VOLUME at 50, then the CC 7 test note. Then RPN 0 at 4 semitones and the sensitivity test note, and a GS Reset, after which CC 0 at 6 with Program Change 110 again.",
-    pass: `In GM both bank selects, the NRPN and both part parameters are ignored: 100 and 50 cents up, 440 Hz and 440 Hz. The RPN works (100 cents up), and the GS Reset works: afterwards the bank select is used again (200 cents up). ${SYSEX_ASSUMED}`,
+        "After GM1 System On: CC 0 at 6 with a Program Change to 110 (only bank 6 has the preset 200 cents up, bank 0 has it 100 cents up), and CC 32 at 3 with a Program Change to 111 (bank LSB 3 has it 250 cents up, bank 0 has it 50 cents up). The NRPN for CC 74 with 100, then the CC 74 test note. GS PART LEVEL at 50, then XG VOLUME at 90, each followed by the CC 7 test note. Then RPN 0 at 4 semitones and the sensitivity test note. Then the banks through System Exclusive messages: GS TONE NUMBER with bank 6 and program 110. TONE NUMBER with bank 0, then XG BANK SELECT MSB at 6 with a Program Change to 110. BANK SELECT MSB at 0 and BANK SELECT LSB at 3 with a Program Change to 111. BANK SELECT LSB at 0, then GS TONE MAP NUMBER at 3 with a Program Change to 111. Then a GS Reset, after which CC 0 at 6 with Program Change 110 again.",
+    pass: `GM ignores CC 0, CC 32 and the NRPN: 100 and 50 cents up, and 440 Hz. Everything else works: both part parameters set CC 7 (2500 and 500 cents down), the RPN works (100 cents up), and each of the four System Exclusive messages sets the bank (200 cents up twice, then 250 cents up twice). After the GS Reset CC 0 is used again (200 cents up). ${SYSEX_ASSUMED}`,
     length: 9,
     bank: (b) => ({ set: testPresets(b), selection: bankSelectPresets(b) }),
     midi: (m, p) => {
@@ -436,37 +436,46 @@ export const MID_21 = defineTest({
         m.nrpn(2, 0, [0x01, 0x20], 100);
         testNote(m, 2.05, p.set.cc.get(74)!);
         m.gs(3, [0x40, 0x11, 0x19], [50]);
-        m.xg(3, [0x08, 0x00, 0x0b], [50]);
         testNote(m, 3.05, p.set.cc.get(7)!);
+        m.xg(4, [0x08, 0x00, 0x0b], [90]);
+        testNote(m, 4.05, p.set.cc.get(7)!);
         m.rpn(5, 0, [0, 0], 4, 0);
         testNote(m, 5.05, p.set.source.get("sensitivity")!);
-        m.gsReset(7);
-        m.cc(7.5, 0, 0, 6);
-        m.programChange(7.5, 0, 110);
-        m.note(7.55, 0.15);
+        m.gs(5.5, [0x40, 0x11, 0x00], [6, 110]);
+        m.note(5.55, 0.15);
+        // Each of these starts from a bank where the note plays another preset if its message is ignored
+        m.gs(6, [0x40, 0x11, 0x00], [0, 110]);
+        m.xg(6.01, [0x08, 0x00, 0x01], [6]);
+        m.programChange(6.02, 0, 110);
+        m.note(6.05, 0.15);
+        m.xg(6.5, [0x08, 0x00, 0x01], [0]);
+        m.xg(6.51, [0x08, 0x00, 0x02], [3]);
+        m.programChange(6.52, 0, 111);
+        m.note(6.55, 0.15);
+        m.xg(7, [0x08, 0x00, 0x02], [0]);
+        m.gs(7.01, [0x40, 0x41, 0x00], [3]);
+        m.programChange(7.02, 0, 111);
+        m.note(7.05, 0.15);
+        m.gsReset(7.5);
+        m.cc(8, 0, 0, 6);
+        m.programChange(8, 0, 110);
+        m.note(8.05, 0.15);
     },
     verify: (r) => {
-        r.cents(
-            "GM: bank select ignored, in cents",
-            testNotePitch(r, 1.05),
-            100
-        );
-        r.cents("GM: bank LSB ignored, in cents", testNotePitch(r, 1.55), 50);
-        r.cents("GM: NRPN ignored, in cents", testNotePitch(r, 2.05), 0);
-        r.cents(
-            "GM: GS and XG part parameters ignored, in cents",
-            testNotePitch(r, 3.05),
-            0
-        );
-        r.cents(
-            "GM: RPN works, in cents",
-            testNotePitch(r, 5.05),
-            sourceCents("sensitivity", 512)
-        );
-        r.cents(
-            "after the GS Reset the bank select works, in cents",
-            testNotePitch(r, 7.55),
-            200
-        );
+        const expected: [name: string, time: number, cents: number][] = [
+            ["GM: CC 0 ignored", 1.05, 100],
+            ["GM: CC 32 ignored", 1.55, 50],
+            ["GM: NRPN ignored", 2.05, 0],
+            ["GM: GS PART LEVEL works", 3.05, ccCents(7, 50)],
+            ["GM: XG VOLUME works", 4.05, ccCents(7, 90)],
+            ["GM: RPN works", 5.05, sourceCents("sensitivity", 512)],
+            ["GM: GS TONE NUMBER sets the bank", 5.55, 200],
+            ["GM: XG BANK SELECT MSB sets the bank", 6.05, 200],
+            ["GM: XG BANK SELECT LSB sets the bank", 6.55, 250],
+            ["GM: GS TONE MAP NUMBER sets the bank", 7.05, 250],
+            ["after the GS Reset CC 0 works", 8.05, 200]
+        ];
+        for (const [name, time, cents] of expected)
+            r.cents(`${name}, in cents`, testNotePitch(r, time), cents);
     }
 });

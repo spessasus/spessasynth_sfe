@@ -166,7 +166,7 @@ export const MID_15 = defineTest({
 /**
  * The controllers that Reset All Controllers sets back, and the ones it keeps (spec section 11.5).
  */
-const RESET = [1, 11, 33, 43, 64, 65, 66, 67];
+const RESET = [1, 11, 64, 65, 66, 67];
 const KEPT = [
     7, 10, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 91, 92, 93, 94, 95
 ];
@@ -205,8 +205,8 @@ export const MID_16 = defineTest({
     title: "Reset All Controllers",
     section: "11.5",
     description:
-        "A preset of its own is selected (300 cents up), RPN 0 is set to 4 semitones, and every controller, the pitch wheel and both pressures are moved. RPN 0 stays selected. Then CC 121, a data entry MSB of 12, and a note without a Program Change. Then test notes for CC 1, 11, 33, 43 and 64 to 67, for CC 7, 10, 70 to 79 and 91 to 95, for the pitch wheel, both pressures and the Pitch Wheel Sensitivity.",
-    pass: "The note after CC 121 plays the selected preset, 300 cents up: the bank and the program are kept. The test notes of CC 1, 11, 33, 43, 64 to 67, the pitch wheel and both pressures play 440 Hz: they are reset. The test notes of CC 7, 10, 70 to 79 and 91 to 95 keep their moved values, and the sensitivity test note plays 100 cents up: the data entry after CC 121 went nowhere, since the selected parameter became null, and RPN 0 kept its 4 semitones.",
+        "A preset of its own is selected (300 cents up), RPN 0 is set to 4 semitones, and every controller, the pitch wheel and both pressures are moved. RPN 0 stays selected. Then CC 121, a data entry MSB of 12, and a note without a Program Change. Then test notes for CC 1, 11 and 64 to 67, for CC 7, 10, 70 to 79 and 91 to 95, for the pitch wheel, both pressures and the Pitch Wheel Sensitivity.",
+    pass: "The note after CC 121 plays the selected preset, 300 cents up: the bank and the program are kept. The test notes of CC 1, 11, 64 to 67, the pitch wheel and both pressures play 440 Hz: they are reset. The test notes of CC 7, 10, 70 to 79 and 91 to 95 keep their moved values, and the sensitivity test note plays 100 cents up: the data entry after CC 121 went nowhere, since the selected parameter became null, and RPN 0 kept its 4 semitones.",
     length: 8,
     bank: (b) => {
         const set = testPresets(b);

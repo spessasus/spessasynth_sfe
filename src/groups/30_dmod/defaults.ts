@@ -90,7 +90,7 @@ export const DEF_02 = defineTest({
     section: "7.3",
     description:
         "The `sine` with CC 7 and CC 11 at 127, then CC 7 at 100, 64 and 32 with CC 11 at 127, then CC 11 at the same values with CC 7 at 127, then both at 64.",
-    pass: "CC 7 and CC 11 give the same concave curve: one of them at 64 is 12 dB below the first note, either one. Together they add: both at 64 is 24.1 dB down.",
+    pass: "CC 7 and CC 11 give the same concave curve: one of them at 64 is 11.9 dB below the first note, either one. Together they add: both at 64 is 23.8 dB down.",
     length: 9,
     bank: (b) => [b.reference()],
     midi: (m, [reference]) => {
@@ -133,7 +133,7 @@ export const DEF_03 = defineTest({
     section: "7.3",
     description:
         "The `sine` with the pitch wheel at the center, fully down, fully up, then fully up again with RPN 0 at 12 semitones.",
-    pass: "198.4 cents down and up at the default range of 2 semitones, then 1190.6 cents up (the note that tells the scale apart from a plain 2 semitones, and from 1200 cents): 12700 times the range over 128 semitones, with the wheel at 16383, which is full scale.",
+    pass: "198.4 cents down and up at the default range of 2 semitones, then 1190.6 cents up (the note that tells the scale apart from a plain 2 semitones, and from 1200 cents): 12700 times the range over 128 semitones.",
     length: 4,
     bank: (b) => [b.reference()],
     midi: (m, [reference]) =>
@@ -173,17 +173,17 @@ export const DEF_03 = defineTest({
     }
 });
 
-// Values on both sides of 64. The comparison zones round the pan of the default modulator to a whole number,
-// Which is less than 0.05 units off above 64 (spec section 7.2)
-const PANS = [16, 32, 64, 96, 112];
+// Values on both sides of 64. They stop at 96, because synthesizers may differ slightly at the top of a bipolar source
+// (spec section 7.2)
+const PANS = [16, 32, 64, 80, 96];
 
 export const DEF_04 = defineTest({
     id: "DEF-04",
     title: "Pan",
-    section: "7.3, 10.5",
+    section: "7.3",
     description:
-        "The `sine` with CC 10 at 16, 32, 64, 96 and 112, each next to a zone with the `pan` the default modulator gives there (-375, -250, 0, 254 and 381, rounded) and CC 10 at 64.",
-    pass: "Each pair has the same balance between the channels: the default pan modulator has the amount 500. With the 1000 of SoundFont 2, CC 10 at 32 would already be hard left.",
+        "The `sine` with CC 10 at 16, 32, 64, 80 and 96, each next to a zone with the `pan` the default modulator gives there (-375, -250, 0, 125 and 250) and CC 10 at 64.",
+    pass: "Each pair has the same balance between the channels: the default pan modulator has the amount 500. With an amount of 1000, CC 10 at 32 would already be hard left.",
     length: 11,
     bank: (b) => ({
         plain: b.reference(),
@@ -224,7 +224,7 @@ const DEPTHS: [number, number][] = [
 export const DEF_05 = defineTest({
     id: "DEF-05",
     title: "The modulation wheel and the Modulation Depth Range",
-    section: "7.3, 10.8",
+    section: "7.3, 10.7",
     description:
         "The `sine` with CC 1 at 127: at the default Modulation Depth Range (50 cents), then with RPN 5 at 1 and at 2 semitones.",
     pass: "A vibrato of 50, 100 and 200 cents to each side, within 5 cents: the default vibrato modulator follows RPN 5.",
@@ -466,7 +466,8 @@ function pairTest(
     };
 }
 
-const BRIGHTNESS = [0, 32, 64, 96, 127];
+// Synthesizers may differ slightly at the top of a bipolar source (spec section 7.2), so 127 is left out
+const BRIGHTNESS = [0, 32, 64, 96];
 const brightness = pairTest(
     74,
     64,
@@ -485,15 +486,15 @@ const brightness = pairTest(
 export const DEF_08 = defineTest({
     id: "DEF-08",
     title: "Brightness",
-    section: "7.3, 10.7",
+    section: "7.3, 10.6",
     description:
-        "The `noise` through a lowpass at 8000 (about 830 Hz), with CC 74 at 0, 32, 64, 96 and 127, each next to a zone with the cutoff moved by what the default modulator gives there.",
-    pass: "Each pair sounds the same: the cutoff moves 4800 cents down at 0, 2400 down at 32, not at 64, 2438 up at 96 and 4800 up at 127.",
-    length: 10,
+        "The `noise` through a lowpass at 8000 (about 830 Hz), with CC 74 at 0, 32, 64 and 96, each next to a zone with the cutoff moved by what the default modulator gives there.",
+    pass: "Each pair sounds the same: the cutoff moves 4800 cents down at 0, 2400 down at 32, not at 64 and 2400 up at 96, 75 cents per step.",
+    length: 8,
     ...brightness
 });
 
-const RESONANCE = [0, 64, 127];
+const RESONANCE = [0, 64, 96];
 const resonance = pairTest(
     71,
     64,
@@ -511,8 +512,8 @@ export const DEF_09 = defineTest({
     title: "Resonance",
     section: "7.3, 10.3",
     description:
-        "The `noise` through a lowpass at 8000 (about 830 Hz), with CC 71 at 0, 64 and 127, each next to a zone with the `filterQOffset` that the default CC 71 modulator gives there.",
-    pass: `Each pair sounds the same: the default CC 71 modulator acts only above 64, so CC 71 at 0 plays like 64 (an offset of ${Math.round(defaultSum(G.filterQOffset, { 71: 0 }))} cB), and at 127 the resonance moves ${Math.round(defaultSum(G.filterQOffset, { 71: 127 }))} cB up, a peak at the cutoff.`,
+        "The `noise` through a lowpass at 8000 (about 830 Hz), with CC 71 at 0, 64 and 96, each next to a zone with the `filterQOffset` that the default CC 71 modulator gives there.",
+    pass: `Each pair sounds the same: the default CC 71 modulator acts only above 64, so CC 71 at 0 plays like 64 (an offset of ${Math.round(defaultSum(G.filterQOffset, { 71: 0 }))} cB), and at 96 the resonance moves ${Math.round(defaultSum(G.filterQOffset, { 71: 96 }))} cB up, a peak at the cutoff.`,
     length: 6,
     ...resonance
 });
@@ -597,7 +598,7 @@ export const DEF_16 = defineTest({
 export const DEF_12 = defineTest({
     id: "DEF-12",
     title: "No velocity to the filter cutoff",
-    section: "10.6",
+    section: "10.5",
     description:
         "The `noise` through a lowpass at 9000 (1.5 kHz), at velocities 127, 64 and 16.",
     pass: "Only the level changes: the balance between low and high frequencies is the same in the three notes, so the cutoff does not move with the velocity.",
@@ -642,7 +643,7 @@ export const DEF_12 = defineTest({
 export const DEF_13 = defineTest({
     id: "DEF-13",
     title: "No channel pressure vibrato",
-    section: "10.9",
+    section: "10.8",
     description: "The `sine` held for 1.8 s with the channel pressure at 127.",
     pass: "No vibrato: the pitch stays at 440 Hz.",
     length: 2,

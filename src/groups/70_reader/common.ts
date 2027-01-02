@@ -11,6 +11,7 @@ import { centsFrom440, frequency, levelDb } from "../../framework/measure";
 import type { RIFFFile } from "../../framework/patch";
 import {
     EXTENDED_FLAG,
+    type GenRecord,
     type ModRecord,
     readMods,
     writeMods,
@@ -20,12 +21,13 @@ import {
     type AnyTest,
     defineTest,
     type Group,
-    type PresetRef
+    type PresetRef,
+    type TestRender
 } from "../../framework/types";
 
 /**
- * What a modulator adds after a reset (CC 11 at 127, the No Controller source at 16384, exactly 1), worked out the
- * way the specification does.
+ * What a modulator adds after a reset (CC 11 at 127, which is 127/128, and the No Controller source at 1), worked out
+ * the way the specification does.
  */
 function centsOf(modulator: Modulator) {
     return modulatorOutput(modulator, defaultState());
@@ -182,6 +184,52 @@ export function statementTest(spec: {
             }
         }
     });
+}
+
+/**
+ * Moves the patched record behind the terminal generator (`instrument` or `sampleID`) that follows it.
+ */
+export function moveBehindTerminal(records: GenRecord[], index: number) {
+    const next = records[index + 1];
+    if (next?.operator !== G.instrument && next?.operator !== G.sampleID)
+        throw new Error(
+            `The record after generator ${index} is ${next?.operator}, not instrument or sampleID`
+        );
+    records[index + 1] = records[index];
+    records[index] = next;
+}
+
+/**
+ * Checks each step of a test: silent, or the reference level at the expected pitch.
+ */
+export function checkSteps(
+    r: TestRender,
+    steps: { label: string; cents?: number }[]
+) {
+    const reference = levelDb(r.at(0.15, 0.55));
+    for (const [i, step] of steps.entries()) {
+        const x = r.at(i + 1.15, i + 1.55);
+        const level = levelDb(x) - reference;
+        if (step.cents === undefined) {
+            r.check(
+                `${step.label}: silent`,
+                level < -60,
+                `${level.toFixed(1)} dB`
+            );
+            continue;
+        }
+        r.near(
+            `${step.label}: level against the reference, in dB`,
+            level,
+            0,
+            0.5
+        );
+        r.cents(
+            `${step.label}, in cents`,
+            centsFrom440(frequency(x)),
+            step.cents
+        );
+    }
 }
 
 /**

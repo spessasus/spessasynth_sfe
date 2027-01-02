@@ -8,6 +8,7 @@ import {
     src
 } from "../../framework/bank_builder";
 import type { Timeline } from "../../framework/midi_writer";
+import { sevenBitX } from "../../framework/spec_math";
 import { defineTest, type PresetRef } from "../../framework/types";
 import {
     FULL,
@@ -80,7 +81,7 @@ export const MOD_14 = defineTest({
     section: "7.2.1, 7.3",
     description:
         "The bank's `DMOD` holds CC 20 through the staircase of MOD-02, with the No Controller source through a flat full curve as the amount source, to `gain` with -240. With CC 20 at 127: a zone without modulators, then zone A with the same modulator built on other curve entries with the same points and the amount -120, zone B with other points on CC 20 (the linear curve), and zone C where only the amount source's curve differs (flat at half).",
-    pass: "The plain zone is 21 dB below the reference tone. Zone A replaces the default modulator, 10.5 dB down: curves with the same points are the same. Zones B and C add to it, 33 and 26.3 dB down.",
+    pass: "The plain zone is 21 dB below the reference tone. Zone A replaces the default modulator, 10.5 dB down: curves with the same points are the same. Zones B and C add to it, 32.9 and 26.3 dB down.",
     length: 6,
     bank: (b) => {
         const sine = b.sample("sine");
@@ -127,9 +128,15 @@ export const MOD_14 = defineTest({
         ),
     verify: (r) => {
         const step = 14_336 / 16_384;
+        const linear = sevenBitX(127) / 16_384;
         r.near("plain zone in dB", stepLevelDb(r, 0), -24 * step, 0.3);
         r.near("zone A replaces it, in dB", stepLevelDb(r, 1), -12 * step, 0.3);
-        r.near("zone B adds, in dB", stepLevelDb(r, 2), -24 * step - 12, 0.3);
+        r.near(
+            "zone B adds, in dB",
+            stepLevelDb(r, 2),
+            -24 * step - 12 * linear,
+            0.3
+        );
         r.near(
             "zone C adds, in dB",
             stepLevelDb(r, 3),
@@ -145,7 +152,7 @@ export const MOD_25 = defineTest({
     section: "7.3",
     description:
         "The bank's `DMOD` holds CC 21, CC 22 and CC 23, each linear to `gain` with -120. Each pair of notes moves one of them to 127, first on a zone without modulators, then on a zone with: an instrument zone modulator CC 21 to `gain` with -240, an instrument zone modulator CC 22 to `gain` with 0, and a preset zone modulator CC 23 to `gain` with -120.",
-    pass: "The plain zone is 12 dB below the reference tone each time. The CC 21 zone is 24 dB down: an identical instrument modulator replaces the default. The CC 22 zone has the reference level: an amount of 0 switches the default off. The CC 23 zone is 24 dB down: a preset modulator adds to the default.",
+    pass: "The plain zone is 11.9 dB below the reference tone each time. The CC 21 zone is 23.8 dB down: an identical instrument modulator replaces the default. The CC 22 zone has the reference level: an amount of 0 switches the default off. The CC 23 zone is 23.8 dB down: a preset modulator adds to the default.",
     length: 7,
     bank: (b) => {
         const sine = b.sample("sine");
@@ -191,7 +198,7 @@ export const MOD_25 = defineTest({
         ]);
     },
     verify: (r) => {
-        const one = -12;
+        const one = (-12 * sevenBitX(127)) / 16_384;
         for (const [i, label] of ["CC 21", "CC 22", "CC 23"].entries())
             r.near(
                 `${label} on the plain zone, in dB`,
@@ -216,7 +223,7 @@ export const MOD_31 = defineTest({
     section: "7.3, 7.4",
     description:
         "The reference tone. Then an instrument zone with two constant modulators to `gain`, -120 and then -240. Then a preset zone with the same two. Then a zone without modulators while CC 24 is at 127. The bank's `DMOD` holds CC 24 to `gain` twice, -240 and then -120.",
-    pass: "The first two notes are 24 dB below the reference tone and the third is 12 dB below it. In a zone and in `DMOD` the later of two identical modulators applies and the earlier one is ignored. Adding them up would give 36 dB, and keeping the first 12 dB in a zone and 24 dB in `DMOD`.",
+    pass: "The first two notes are 24 dB below the reference tone and the third is 11.9 dB below it. In a zone and in `DMOD` the later of two identical modulators applies and the earlier one is ignored. Adding them up would give 36 dB, and keeping the first 12 dB in a zone and 24 dB in `DMOD`.",
     length: 4,
     bank: (b) => {
         const sine = b.sample("sine");
@@ -257,6 +264,6 @@ export const MOD_31 = defineTest({
     verify: (r) => {
         r.db("instrument zone, in dB", stepLevelDb(r, 0), -24);
         r.db("preset zone, in dB", stepLevelDb(r, 1), -24);
-        r.db("DMOD, in dB", stepLevelDb(r, 2), -12);
+        r.db("DMOD, in dB", stepLevelDb(r, 2), (-12 * sevenBitX(127)) / 16_384);
     }
 });

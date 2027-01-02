@@ -699,7 +699,7 @@ export const GEN_89 = defineTest({
     section: "7.1",
     description:
         "The `sine` with `overridingRootKey` 69 and a modulator from CC 16 to `overridingRootKey` with the amount 12, at key 69. The first note with CC 16 at 0, the second with CC 16 at 127 before its note on, the third with CC 16 at 0 at its note on and at 127 0.35 s later.",
-    pass: "440 Hz in all three notes (should). `overridingRootKey` is a plain value, so a synthesizer should ignore the modulator. One that applies it is allowed but not recommended, and plays the second note lower.",
+    pass: "440 Hz in all three notes. A modulator to `overridingRootKey` must be ignored. A synthesizer that applies it plays the second note about an octave lower.",
     length: 3,
     bank: (b) =>
         b.tone("GEN-89 root key", { [G.overridingRootKey]: 69 }, [
@@ -785,7 +785,7 @@ export const GEN_92 = defineTest({
     section: "7.1",
     description:
         "The `tail` (440 Hz to point 50400, then 880 Hz to point 64800, 1.35 s in all) with `sampleModes` 0. First with a modulator from CC 16 to `startAddrsOffset` with the amount 32767: one note with CC 16 at 0, one with CC 16 at 127 before its note on, one with CC 16 at 0 at its note on and at 127 0.05 s later. Then with a modulator from CC 16 to `endAddrsOffset` with the amount -32767: one note with CC 16 at 0 at its note on and at 127 0.05 s later, then one with CC 16 at 127 before its note on.",
-    pass: "Between 0.45 and 0.6 s into the first three notes: 440 Hz, then 880 Hz, then 440 Hz. At CC 16 = 127 the start moves the full 32767 points (0.68 s) on, so the 880 Hz part comes after 0.37 s. The fourth note plays its whole length and is still sounding 0.8 to 1 s in. The fifth ends 32767 points early, at 0.67 s, so it is silent 0.8 to 1 s in. The offsets are read once at the note on, so the changes during the third and fourth notes do nothing.",
+    pass: "Between 0.45 and 0.6 s into the first three notes: 440 Hz, then 880 Hz, then 440 Hz. At CC 16 = 127 the start moves 32511 points (0.68 s) on, 127/128 of the amount, so the 880 Hz part comes after 0.37 s. The fourth note plays its whole length and is still sounding 0.8 to 1 s in. The fifth ends 32511 points early, at 0.67 s, so it is silent 0.8 to 1 s in. The offsets are read once at the note on, so the changes during the third and fourth notes do nothing.",
     length: 8.5,
     bank: (b) =>
         (
@@ -850,24 +850,41 @@ export const GEN_92 = defineTest({
 
 export const GEN_93 = defineTest({
     id: "GEN-93",
-    title: "scaleTuning follows its modulators during the note",
+    title: "scaleTuning is read once",
     section: "7.1",
     description:
-        "The `sine` with `scaleTuning` 177 and a modulator from CC 16 to `scaleTuning` with the amount -127, at key 81, 12 keys above the root key. CC 16 is at 0 at the note on and moves to 127 0.6 s later.",
-    pass: "The note starts 2124 cents above 440 Hz (177 cents per key) and drops to 600 cents above it when the controller moves: `scaleTuning` becomes 177 - 127 = 50 cents per key, since 127 is full scale.",
-    length: 1.5,
+        "The `sine` with `scaleTuning` 177 and a modulator from CC 16 to `scaleTuning` with the amount -128, at key 81, 12 keys above the root key. In the first note CC 16 is at 0 at the note on and moves to 127 0.6 s later. In the second note CC 16 is at 127 at the note on and moves to 0 0.6 s later.",
+    pass: "The first note plays 2124 cents above 440 Hz (177 cents per key) and the second 600 cents above it (177 - 127 = 50 cents per key), and neither changes when the controller moves: only the value at the note on counts.",
+    length: 3,
     bank: (b) =>
         b.tone("GEN-93 scale tuning", { [G.scaleTuning]: 177 }, [
-            mod(cc(16), none(), G.scaleTuning, -127)
+            mod(cc(16), none(), G.scaleTuning, -128)
         ]),
     midi: (m, preset) => {
         m.program(0, 0, preset);
-        m.cc(0, 0, 16, 0);
-        m.note(0.05, 1.3, { key: 81 });
-        m.cc(0.65, 0, 16, 127);
+        for (const [i, [atNoteOn, later]] of [
+            [0, 127],
+            [127, 0]
+        ].entries()) {
+            const t = i * 1.5;
+            m.cc(t, 0, 16, atNoteOn);
+            m.note(t + 0.05, 1.3, { key: 81 });
+            m.cc(t + 0.65, 0, 16, later);
+        }
     },
     verify: (r) => {
-        r.cents("before the move, in cents", pitchOver(r, 0.2, 0.55), 12 * 177);
-        r.cents("after the move, in cents", pitchOver(r, 0.85, 1.25), 12 * 50);
+        for (const [i, scale] of [177, 50].entries()) {
+            const t = i * 1.5;
+            r.cents(
+                `note ${i + 1} before the move, in cents`,
+                pitchOver(r, t + 0.2, t + 0.55),
+                12 * scale
+            );
+            r.cents(
+                `note ${i + 1} after the move, in cents`,
+                pitchOver(r, t + 0.85, t + 1.25),
+                12 * scale
+            );
+        }
     }
 });

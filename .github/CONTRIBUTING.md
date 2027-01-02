@@ -84,8 +84,8 @@ A few habits keep tests short and in step:
   where the test needs another.
 - A reader rule test that patches the written bank keeps its patch next to it, in one `readerGroup({ ... })`.
 
-With a `coreFinding`, a failed measurement is a warning instead of an error, and the build fails once core passes so
-the note gets removed.
+With a `coreFinding`, a failed measurement is a warning instead of an error (on a group, a failed `checkLoaded`), and the
+build fails once core passes so the note gets removed.
 
 ## Writing the pass criterion
 
@@ -113,8 +113,8 @@ the note gets removed.
 - One second of silence between tests.
 - Tests use channel 1 unless they are about channels.
 - Notes are at least 100 ms long.
-- Every System Exclusive message carries a correct checksum and the usual device id. Which messages a synthesizer
-  receives is not defined, so the pass text of a test that sends them after its preamble ends with `SYSEX_ASSUMED`
+- Every System Exclusive message carries a correct checksum and the usual device id. The specification
+  only recommends these messages, so the pass text of a test that sends them after its preamble ends with `SYSEX_ASSUMED`
   from `src/framework/midi_writer.ts`. The build checks this.
 
 ## Samples
@@ -175,7 +175,7 @@ and the build checks that core rejects it.
 
 The specification has rules for writers too. The build checks them on every bank before it is patched: the form type,
 the version, the text sub-chunks, `DMOD`, `XMOD`, `xdta`, the extended records, `wBank`, the sample containers and names
-of 40 characters. These check core's writer, and a failure there is a finding for core, not for the test.
+of 40 bytes. These check core's writer, and a failure there is a finding for core, not for the test.
 
 ## Code style
 

@@ -9,12 +9,10 @@ import {
 } from "../../framework/bank_builder";
 import { centsFrom440, frequency } from "../../framework/measure";
 import type { Timeline } from "../../framework/midi_writer";
-import { fourteenBitX, sevenBitX } from "../../framework/spec_math";
 import type { PresetRef, TestRender } from "../../framework/types";
 
 /**
- * The cents a test preset moves for one 7-bit step of its source below 64: 6400 over the source range. Above 64 a step
- * is 6400 / 126, about 50.8 cents (spec section 7.2).
+ * The cents a test preset moves for one 7-bit step of its source, which is 1/128 of the amount (spec section 7.2).
  */
 const STEP_CENTS = 50;
 const PITCH_AMOUNT = STEP_CENTS * 128;
@@ -23,7 +21,7 @@ const PITCH_AMOUNT = STEP_CENTS * 128;
  * The `fineTune` that brings a controller test preset back to 440 Hz at a 7-bit value.
  */
 function pitchOffset(value: number) {
-    return -Math.round((PITCH_AMOUNT * sevenBitX(value)) / 16_384);
+    return -STEP_CENTS * value;
 }
 
 /**
@@ -55,7 +53,7 @@ export function ccDefault(controller: number) {
 }
 
 /**
- * A preset whose pitch shows a controller: about 50 cents per step away from its default, so the default plays
+ * A preset whose pitch shows a controller: 50 cents per step away from its default, so the default plays
  * 440 Hz.
  */
 export function ccTestPreset(b: BankBuilder, controller: number) {
@@ -101,21 +99,14 @@ export function sourceTestPreset(b: BankBuilder, name: SourceName) {
  * The cents a source test preset shows for a 14-bit value.
  */
 export function sourceCents(name: SourceName, value: number) {
-    // The defaults are at most 8192, where the source value is the 14-bit value itself
-    return (
-        (PITCH_AMOUNT * (fourteenBitX(value) - SOURCE_DEFAULTS[name].value)) /
-        16_384
-    );
+    return (PITCH_AMOUNT * (value - SOURCE_DEFAULTS[name].value)) / 16_384;
 }
 
 /**
  * The cents a controller test preset shows for a 7-bit value.
  */
 export function ccCents(controller: number, value: number) {
-    return (
-        (PITCH_AMOUNT * sevenBitX(value)) / 16_384 +
-        pitchOffset(ccDefault(controller))
-    );
+    return STEP_CENTS * (value - ccDefault(controller));
 }
 
 /**
@@ -198,18 +189,10 @@ export const NONZERO_CCS = Object.keys(CC_DEFAULTS).map(Number);
 export const ZERO_CCS = [1, 2, 16, 70, 93, 94];
 
 /**
- * The controllers whose LSB controller (32 above) is tested. The LSB controllers are sources of their own.
- */
-export const LSB_CCS = [1, 7, 10, 11, 16];
-
-/**
  * The number of test notes of MID-01 and MID-02 together, one per default.
  */
 export const DEFAULT_TEST_NOTE_COUNT =
-    NONZERO_CCS.length +
-    ZERO_CCS.length +
-    LSB_CCS.length +
-    Object.keys(SOURCE_DEFAULTS).length;
+    NONZERO_CCS.length + ZERO_CCS.length + Object.keys(SOURCE_DEFAULTS).length;
 
 /**
  * Every test preset of a bank, made once, so they all stay on bank 0 below program 127 where every mode can select
@@ -217,7 +200,6 @@ export const DEFAULT_TEST_NOTE_COUNT =
  */
 export interface TestPresets {
     cc: Map<number, PresetRef>;
-    lsb: Map<number, PresetRef>;
     source: Map<SourceName, PresetRef>;
     /**
      * The keyed preset as the GM/GS drum preset at program 0, with CC 7 shown in the pitch as well.
@@ -233,7 +215,6 @@ export function testPresets(b: BankBuilder) {
         cc: new Map(
             [...NONZERO_CCS, ...ZERO_CCS].map((c) => [c, ccTestPreset(b, c)])
         ),
-        lsb: new Map(LSB_CCS.map((c) => [c, ccTestPreset(b, c + 32)])),
         source: new Map(
             (Object.keys(SOURCE_DEFAULTS) as SourceName[]).map((name) => [
                 name,
@@ -258,14 +239,12 @@ interface TestNote {
 }
 
 /**
- * Every test note of the defaults: the controllers, the LSBs and the other sources.
+ * Every test note of the defaults: the controllers and the other sources.
  */
 export function defaultTestNotes(set: TestPresets) {
     const entries = new Array<TestNote>();
     for (const [c, preset] of set.cc)
         entries.push({ label: `CC ${c}`, preset });
-    for (const [c, preset] of set.lsb)
-        entries.push({ label: `CC ${c + 32}`, preset });
     for (const [name, preset] of set.source)
         entries.push({ label: name, preset });
     return entries;

@@ -183,7 +183,7 @@ export function TestsPage(props: {
                 second, with a short click on channel 16, a marker that holds
                 its id and a GS Reset. Its own notes start half a second later.
                 The tests assume that the synthesizer receives this GS Reset,
-                which section 11 does not require.
+                which section 11 recommends and does not require.
             </p>
             <a class="download" href={ZIP_NAME} download>
                 <span>

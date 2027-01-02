@@ -86,7 +86,7 @@ export const DEF_15 = defineTest({
     section: "7.3",
     description:
         "In a bank whose `DMOD` holds Note-On Velocity to `fineTune` with 1200, and Note-On Velocity to `initialAttenuation` with 480 in place of 960: the `sine` at velocities 127, 96, 64 and 32.",
-    pass: "The pitch rises with the velocity (600 cents at 64, an octave at 127), and the level follows a 48 dB concave curve: half as far down as with the usual list, 6 dB at 64.",
+    pass: "The pitch rises with the velocity (600 cents at 64, 1190.6 cents at 127), and the level follows a 48 dB concave curve: half as far down as with the usual list, 6 dB at 64.",
     length: 4,
     bank: (b) => [b.reference()],
     midi: (m, [reference]) => {

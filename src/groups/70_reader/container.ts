@@ -106,9 +106,9 @@ const CON_03 = statementTest({
                     const zone = filler.createZone(sine);
                     zone.keyRange = { min: 0, max: 0 };
                     zone.setGenerator(G.coarseTune, 1);
-                    zone.addModulators(constant(G.pan, (i % 100) + 1));
+                    zone.addModulators([constant(G.pan, (i % 100) + 1)]);
                 }
-                b.bank.addInstruments(filler);
+                b.bank.addInstruments([filler]);
                 const fillerPreset = new BasicPreset(b.bank);
                 fillerPreset.name = "filler";
                 fillerPreset.program = 0;
@@ -116,9 +116,9 @@ const CON_03 = statementTest({
                 for (let i = 0; i < FILLER_ZONES; i++) {
                     const zone = fillerPreset.createZone(filler);
                     zone.keyRange = { min: 0, max: 0 };
-                    zone.addModulators(constant(G.pan, (i % 100) + 1));
+                    zone.addModulators([constant(G.pan, (i % 100) + 1)]);
                 }
-                b.bank.addPresets(fillerPreset);
+                b.bank.addPresets([fillerPreset]);
                 return b.preset({
                     name: "past 65535",
                     zones: [
